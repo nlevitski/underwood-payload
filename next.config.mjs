@@ -17,7 +17,7 @@ const contentSecurityPolicy = [
   "img-src 'self' data: blob: https:",
   "font-src 'self' data: https:",
   "connect-src 'self' https: wss:",
-  "frame-src 'self' https://www.google.com https://maps.google.com",
+  "frame-src 'self' https://www.google.com https://maps.google.com https://www.instagram.com https://www.tiktok.com",
   ...(isProduction ? ['upgrade-insecure-requests'] : []),
 ].join('; ')
 

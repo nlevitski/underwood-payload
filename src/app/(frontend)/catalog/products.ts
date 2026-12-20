@@ -51,11 +51,6 @@ export type ProductAttributes = {
   color?: string | null
 }
 
-export type ProductVideo = {
-  type: 'youtube' | 'instagram'
-  title: string
-}
-
 type ProductPot = {
   id: number
   name: PotType
@@ -98,7 +93,6 @@ export type Product = {
   description: string
   attributes?: ProductAttributes | null
   cares: Care[]
-  videos?: ProductVideo[]
   valueType: ValueType
   variants: ProductVariant[]
 } & Category<CategoryKey>

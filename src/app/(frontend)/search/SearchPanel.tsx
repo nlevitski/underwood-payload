@@ -128,20 +128,26 @@ export function SearchPanel({
   const expansionAnchor = useRef<{ id: number; top: number } | null>(null)
   const [draftQuery, setDraftQuery] = useState(initialQuery)
   const [result, setResult] = useState<SearchResults | null>(null)
-  const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle')
+  const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>(
+    initialQuery.trim() ? 'loading' : 'idle',
+  )
   const [retry, setRetry] = useState(0)
   const [expandedId, setExpandedId] = useState<number | null>(null)
   const [anchor, setAnchor] = useState<Anchor>({ left: 24, top: 22, width: 480, bottom: 58 })
   const [viewport, setViewport] = useState({ height: 0, top: 0 })
-  const [filteredCatalog, setFilteredCatalog] = useState(false)
+  const [filteredCatalog] = useState(
+    () => open && hasCatalogFilters(window.location.pathname, window.location.search),
+  )
+
+  const changeQuery = (query: string) => {
+    setDraftQuery(query)
+    setExpandedId(null)
+    setResult(null)
+    setStatus(query.trim() ? 'loading' : 'idle')
+  }
 
   useEffect(() => {
     if (!open) return
-    setDraftQuery(initialQuery)
-    setExpandedId(null)
-    setResult(null)
-    setStatus(initialQuery.trim() ? 'loading' : 'idle')
-    setFilteredCatalog(hasCatalogFilters(window.location.pathname, window.location.search))
     const measure = () => {
       const rect = anchorRef.current?.getBoundingClientRect()
       if (rect)
@@ -160,18 +166,12 @@ export function SearchPanel({
       window.visualViewport?.removeEventListener('resize', measure)
       window.visualViewport?.removeEventListener('scroll', measure)
     }
-  }, [open, initialQuery, anchorRef])
+  }, [open, anchorRef])
 
   useEffect(() => {
-    if (!open || !draftQuery.trim()) {
-      setStatus('idle')
-      setResult(null)
-      return
-    }
+    if (!open || !draftQuery.trim()) return
     let current = true
     const controller = new AbortController()
-    setStatus('loading')
-    setResult(null)
     const timer = window.setTimeout(async () => {
       try {
         const response = await fetch(
@@ -286,10 +286,7 @@ export function SearchPanel({
               placeholder="Название растения"
               maxLength={MAX_SEARCH_LENGTH}
               value={draftQuery}
-              onChange={(event) => {
-                setDraftQuery(event.target.value)
-                setExpandedId(null)
-              }}
+              onChange={(event) => changeQuery(event.target.value)}
               onKeyDown={(event) => {
                 if (
                   event.key === 'Enter' &&
@@ -304,7 +301,7 @@ export function SearchPanel({
                 className="search-icon-button"
                 aria-label="Очистить запрос"
                 onClick={() => {
-                  setDraftQuery('')
+                  changeQuery('')
                   inputRef.current?.focus()
                 }}
               >
@@ -336,7 +333,10 @@ export function SearchPanel({
                 <button
                   type="button"
                   className="search-retry"
-                  onClick={() => setRetry((value) => value + 1)}
+                  onClick={() => {
+                    setStatus('loading')
+                    setRetry((value) => value + 1)
+                  }}
                 >
                   Повторить
                 </button>

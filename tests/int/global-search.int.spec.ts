@@ -15,6 +15,7 @@ function product(overrides: Partial<DBProduct> = {}): DBProduct {
     name: 'Туя Ёлка',
     category: 'Хвойные',
     categoryKey: 'conifers',
+    plantCategory: { slug: 'thuja', nameRu: 'Туя' },
     description: '',
     cares: [],
     image: '/fallback.png',

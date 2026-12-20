@@ -7,29 +7,26 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import {
-  sendContactAction,
-  type ContactActionState,
-} from './actions'
+import { sendContactAction, type ContactActionState } from './actions'
 
 export function ContactForm() {
   const formRef = useRef<HTMLFormElement>(null)
   const cooldownSeconds = 10
   const [cooldown, setCooldown] = useState(0)
-  const [state, formAction, isPending] = useActionState<
-    ContactActionState,
-    FormData
-  >(sendContactAction, {
-    status: 'idle',
-    message: '',
-  })
-
-  useEffect(() => {
-    if (state.status === 'success') {
-      formRef.current?.reset()
-      setCooldown(cooldownSeconds)
-    }
-  }, [state.status])
+  const [state, formAction, isPending] = useActionState<ContactActionState, FormData>(
+    async (previous, formData) => {
+      const response = await sendContactAction(previous, formData)
+      if (response.status === 'success') {
+        formRef.current?.reset()
+        setCooldown(cooldownSeconds)
+      }
+      return response
+    },
+    {
+      status: 'idle',
+      message: '',
+    },
+  )
 
   useEffect(() => {
     if (cooldown <= 0) {

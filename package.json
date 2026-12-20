@@ -17,7 +17,7 @@
     "dev:clean": "node scripts/dev-server.mjs --clean",
     "generate:importmap": "cross-env NODE_OPTIONS=--no-deprecation payload generate:importmap",
     "generate:types": "cross-env NODE_OPTIONS=--no-deprecation payload generate:types",
-    "lint": "cross-env NODE_OPTIONS=--no-deprecation next lint",
+    "lint": "eslint .",
     "migrate:blog": "tsx -r dotenv/config src/scripts/migrate-static-blog-articles.ts",
     "payload": "cross-env NODE_OPTIONS=--no-deprecation payload",
     "seed:admin": "tsx -r dotenv/config src/scripts/seed-admin.ts",
@@ -48,7 +48,7 @@
     "heic-decode": "^2.1.0",
     "lucide-react": "^1.23.0",
     "motion": "^12.42.2",
-    "next": "16.2.10",
+    "next": "16.5.3",
     "next-themes": "^0.4.6",
     "nodemailer": "9.0.3",
     "payload": "3.85.2",
@@ -57,22 +57,21 @@
     "radix-ui": "^1.6.1",
     "react": "19.2.7",
     "react-dom": "19.2.7",
-    "sharp": "0.35.3",
+    "sharp": "0.35.6",
     "swiper": "^14.0.5",
     "tailwind-merge": "^3.6.0",
     "tailwindcss": "^4.3.2",
     "zod": "^4.4.3"
   },
   "devDependencies": {
-    "@eslint/eslintrc": "^3.3.5",
     "@faker-js/faker": "^10.5.0",
     "@playwright/test": "1.61.1",
     "@testing-library/react": "16.3.2",
-    "@types/node": "26.1.0",
+    "@types/node": "26.6.12",
     "@types/react": "19.2.17",
     "@types/react-dom": "19.2.3",
-    "eslint": "^10.6.0",
-    "eslint-config-next": "16.2.10",
+    "eslint": "^10.17.0",
+    "eslint-config-next": "16.5.3",
     "jsdom": "29.1.1",
     "node-addon-api": "^8.9.0",
     "node-gyp": "^13.0.1",
@@ -87,7 +86,7 @@
     "vitest": "4.1.9"
   },
   "engines": {
-    "node": "^18.20.2 || >=20.9.0",
+    "node": "^26.15.1",
     "pnpm": "^9 || ^10"
   }
 }

@@ -15,23 +15,24 @@ const navLinks = [
   { href: '/catalog', label: 'Каталог' },
   { href: '/blog', label: 'Блог' },
   { href: '/gallery', label: 'Фото' },
+  { href: '/videos', label: 'Видео' },
   { href: '/contacts', label: 'Контакты' },
 ]
 
 export function Header({ siteName = 'Underwood' }: { siteName?: string }) {
   const pathname = usePathname()
+  return <SiteHeader key={pathname} pathname={pathname} siteName={siteName} />
+}
+
+function SiteHeader({ pathname, siteName }: { pathname: string; siteName: string }) {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const [isSearchOpen, setIsSearchOpen] = useState(false)
-  const [initialQuery, setInitialQuery] = useState('')
+  const [search, setSearch] = useState({ id: 0, query: '' })
   const [fieldGone, setFieldGone] = useState(false)
   const desktopField = useRef<HTMLButtonElement>(null)
   const touchField = useRef<HTMLButtonElement>(null)
   const openerRef = useRef<HTMLElement | null>(null)
 
-  useEffect(() => {
-    setIsSearchOpen(false)
-    setIsMenuOpen(false)
-  }, [pathname])
   useEffect(() => {
     const close = () => {
       setIsSearchOpen(false)
@@ -58,11 +59,11 @@ export function Header({ siteName = 'Underwood' }: { siteName?: string }) {
   }, [])
   const openSearch = (opener: HTMLElement) => {
     openerRef.current = opener
-    setInitialQuery(
+    const query =
       window.location.pathname === '/catalog'
         ? (new URLSearchParams(window.location.search).get('q') ?? '')
-        : '',
-    )
+        : ''
+    setSearch((previous) => ({ id: previous.id + 1, query }))
     setIsMenuOpen(false)
     setIsSearchOpen(true)
   }
@@ -154,7 +155,8 @@ export function Header({ siteName = 'Underwood' }: { siteName?: string }) {
       <SearchPanel
         open={isSearchOpen}
         onOpenChange={setIsSearchOpen}
-        initialQuery={initialQuery}
+        key={search.id}
+        initialQuery={search.query}
         anchorRef={desktopField}
         openerRef={openerRef}
       />

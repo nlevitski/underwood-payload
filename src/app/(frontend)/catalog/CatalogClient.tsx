@@ -6,7 +6,7 @@ import { usePathname, useSearchParams } from 'next/navigation'
 import * as motion from 'motion/react-client'
 import { Filter, X } from 'lucide-react'
 
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import {
   Pagination,
@@ -32,7 +32,9 @@ import type { DBProduct } from './dbProducts'
 import { comparePotCodes } from './productVariantSorting'
 import { matchesProductSearch } from './productSearch'
 
-const perPageOptions = [12, 24, 48] as const
+import { catalogSections, defaultPageSize, sectionCopy, sectionPath } from './catalogSections'
+
+const perPageOptions = [defaultPageSize, 24, 48] as const
 
 type CatalogSearchParams = Record<string, string | string[] | undefined>
 
@@ -117,10 +119,10 @@ function buildStateFromSearchParams(
   const priceRange: [number, number] =
     normalizedMin <= normalizedMax ? [normalizedMin, normalizedMax] : [minPrice, maxPrice]
 
-  const perPageValue = readNumberParam(searchParams.perPage, 12)
+  const perPageValue = readNumberParam(searchParams.perPage, defaultPageSize)
   const perPage = perPageOptions.includes(perPageValue as (typeof perPageOptions)[number])
     ? perPageValue
-    : 12
+    : defaultPageSize
 
   const pageValue = Math.max(1, Math.floor(readNumberParam(searchParams.page, 1)))
 
@@ -162,7 +164,7 @@ function buildSearchParamsFromState(state: CatalogState, minPrice: number, maxPr
     params.set('stock', '1')
   }
 
-  if (state.perPage !== 12) {
+  if (state.perPage !== defaultPageSize) {
     params.set('perPage', String(state.perPage))
   }
 
@@ -218,15 +220,11 @@ export function CatalogClient({ products, heading, description }: CatalogClientP
   const searchParams = useSearchParams()
   // Calculate dynamic filter values from products
   const { categories, potVolumes, minPrice, maxPrice } = useMemo(() => {
-    const categoryKeys = new Set<string>()
-    const categoryLabels = new Map<string, string>()
     const pots = new Set<string>()
     let min = Infinity
     let max = -Infinity
 
     products.forEach((product) => {
-      categoryKeys.add(product.categoryKey)
-      categoryLabels.set(product.categoryKey, product.category)
       product.variants.forEach((variant) => {
         variant.pots.forEach((pot) => {
           pots.add(normalizePotCode(pot.name))
@@ -237,10 +235,7 @@ export function CatalogClient({ products, heading, description }: CatalogClientP
     })
 
     return {
-      categories: Array.from(categoryKeys).map((key) => ({
-        key,
-        label: categoryLabels.get(key) ?? key,
-      })),
+      categories: catalogSections(products),
       potVolumes: Array.from(pots).sort(comparePotCodes),
       minPrice: Number.isFinite(min) ? Math.floor(min) : 0,
       maxPrice: Number.isFinite(max) ? Math.ceil(max) : 0,
@@ -274,7 +269,7 @@ export function CatalogClient({ products, heading, description }: CatalogClientP
   )
   const [inStockOnly, setInStockOnly] = useState(initialState.inStockOnly)
   const [perPage, setPerPage] = useState<number>(initialState.perPage)
-  const [page, setPage] = useState<number>(initialState.page)
+  const [requestedPage, setPage] = useState<number>(initialState.page)
 
   const initialQuery = useMemo(
     () =>
@@ -309,7 +304,11 @@ export function CatalogClient({ products, heading, description }: CatalogClientP
         return false
       }
 
-      if (selectedCategories.length > 0 && !selectedCategories.includes(product.categoryKey)) {
+      if (
+        selectedCategories.length > 0 &&
+        !selectedCategories.includes(product.categoryKey) &&
+        !selectedCategories.includes(product.plantCategory.slug)
+      ) {
         return false
       }
 
@@ -396,11 +395,7 @@ export function CatalogClient({ products, heading, description }: CatalogClientP
 
   const totalPages = Math.max(1, Math.ceil(filteredProducts.length / perPage))
 
-  useEffect(() => {
-    if (page > totalPages) {
-      setPage(totalPages)
-    }
-  }, [page, totalPages])
+  const page = Math.min(requestedPage, totalPages)
 
   useEffect(() => {
     const nextQuery = buildSearchParamsFromState(
@@ -506,12 +501,28 @@ export function CatalogClient({ products, heading, description }: CatalogClientP
     }
   }
 
+  const current =
+    selectedCategories.length === 1
+      ? categories.find((cat) => cat.key === selectedCategories[0])
+      : undefined
+  const copy = current && sectionCopy(current)
+  const links = categories.filter((cat) => cat.parent === (current?.parent ?? current?.key))
   const hasActiveFilters =
     selectedCategories.length > 0 ||
     selectedPots.length > 0 ||
     priceRange[0] > minPrice ||
     priceRange[1] < maxPrice ||
     inStockOnly
+
+  const linkPages =
+    !query.trim() &&
+    (!hasActiveFilters ||
+      (current &&
+        !selectedPots.length &&
+        !inStockOnly &&
+        appliedPriceRange[0] === minPrice &&
+        appliedPriceRange[1] === maxPrice)) &&
+    perPage === defaultPageSize
 
   return (
     <>
@@ -524,8 +535,31 @@ export function CatalogClient({ products, heading, description }: CatalogClientP
             <span className="mx-2">/</span>
             <span className="text-foreground">Каталог</span>
           </nav>
-          <h1 className="text-3xl font-bold text-foreground md:text-4xl">{heading}</h1>
-          <p className="mt-2 max-w-3xl text-muted-foreground">{description}</p>
+          <h1 className="text-3xl font-bold text-foreground md:text-4xl">
+            {copy?.heading ?? heading}
+          </h1>
+          <p className="mt-2 max-w-3xl text-muted-foreground">{copy?.description ?? description}</p>
+          <nav
+            aria-label="Разделы каталога"
+            className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm text-forest"
+          >
+            {current && <Link href="/catalog">Все растения</Link>}
+            {current?.parent && (
+              <Link href={sectionPath(current.parent)}>
+                {categories.find((cat) => cat.key === current.parent)?.label}
+              </Link>
+            )}
+            {links.map((cat) => (
+              <Link
+                key={cat.key}
+                href={sectionPath(cat.key)}
+                aria-current={current?.key === cat.key ? 'page' : undefined}
+                className="hover:underline aria-current:font-semibold"
+              >
+                {cat.label}
+              </Link>
+            ))}
+          </nav>
         </div>
       </section>
 
@@ -617,17 +651,19 @@ export function CatalogClient({ products, heading, description }: CatalogClientP
                 <div className="mb-6">
                   <p className="mb-3 text-sm font-medium text-foreground">Категория</p>
                   <div className="space-y-2">
-                    {categories.map((cat) => (
-                      <label key={cat.key} className="flex cursor-pointer items-center gap-3">
-                        <input
-                          type="checkbox"
-                          checked={selectedCategories.includes(cat.key)}
-                          onChange={() => toggleCategory(cat.key)}
-                          className="accent-forest h-4 w-4 rounded border-border"
-                        />
-                        <span className="text-sm text-muted-foreground">{cat.label}</span>
-                      </label>
-                    ))}
+                    {categories
+                      .filter((cat) => !cat.parent || selectedCategories.includes(cat.key))
+                      .map((cat) => (
+                        <label key={cat.key} className="flex cursor-pointer items-center gap-3">
+                          <input
+                            type="checkbox"
+                            checked={selectedCategories.includes(cat.key)}
+                            onChange={() => toggleCategory(cat.key)}
+                            className="accent-forest h-4 w-4 rounded border-border"
+                          />
+                          <span className="text-sm text-muted-foreground">{cat.label}</span>
+                        </label>
+                      ))}
                   </div>
                 </div>
 
@@ -727,12 +763,22 @@ export function CatalogClient({ products, heading, description }: CatalogClientP
                             </PaginationItem>
                           ) : (
                             <PaginationItem key={item}>
-                              <PaginationLink
-                                isActive={item === page}
-                                onClick={() => goToPage(item)}
-                              >
-                                {item}
-                              </PaginationLink>
+                              {linkPages && item !== page ? (
+                                <Link
+                                  prefetch={false}
+                                  href={sectionPath(current?.key, item)}
+                                  className={buttonVariants({ variant: 'ghost', size: 'icon' })}
+                                >
+                                  {item}
+                                </Link>
+                              ) : (
+                                <PaginationLink
+                                  isActive={item === page}
+                                  onClick={() => goToPage(item)}
+                                >
+                                  {item}
+                                </PaginationLink>
+                              )}
                             </PaginationItem>
                           ),
                         )}

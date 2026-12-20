@@ -1,4 +1,4 @@
-import { APIError, type CollectionBeforeChangeHook } from 'payload'
+import { APIError, type CollectionBeforeChangeHook, type Where } from 'payload'
 import { resolveRelationId } from '@/hooks/resolve-relation-id'
 
 type VariantType = 'none' | 'size' | 'age'
@@ -29,7 +29,7 @@ export const validateUniqueCombinationHook: CollectionBeforeChangeHook = async (
     return data
   }
 
-  const andConditions: any[] = [
+  const andConditions: Where[] = [
     { item: { equals: itemId } },
     { pot: { equals: potId } },
     { variantType: { equals: variantType } },

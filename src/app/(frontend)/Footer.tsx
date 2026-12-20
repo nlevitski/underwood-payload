@@ -35,6 +35,7 @@ export function Footer({ settings }: { settings: SiteSettingsData }) {
                 { href: '/about', label: 'О питомнике' },
                 { href: '/blog', label: 'Блог' },
                 { href: '/gallery', label: 'Фото питомника' },
+                { href: '/videos', label: 'Видео' },
               ].map((link) => (
                 <Link
                   key={link.href}

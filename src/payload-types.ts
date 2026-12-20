@@ -69,6 +69,7 @@ export interface Config {
   collections: {
     users: User;
     media: Media;
+    videos: Video;
     'product-groups': ProductGroup;
     'product-categories': ProductCategory;
     'product-items': ProductItem;
@@ -95,6 +96,7 @@ export interface Config {
   collectionsSelect: {
     users: UsersSelect<false> | UsersSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
+    videos: VideosSelect<false> | VideosSelect<true>;
     'product-groups': ProductGroupsSelect<false> | ProductGroupsSelect<true>;
     'product-categories': ProductCategoriesSelect<false> | ProductCategoriesSelect<true>;
     'product-items': ProductItemsSelect<false> | ProductItemsSelect<true>;
@@ -267,27 +269,37 @@ export interface Media {
   };
 }
 /**
+ * Если ролик есть в двух соцсетях, укажите обе ссылки в одной записи.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "product-groups".
+ * via the `definition` "videos".
  */
-export interface ProductGroup {
+export interface Video {
   id: number;
-  name: string;
-  nameRu: string;
-  slug: string;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "product-categories".
- */
-export interface ProductCategory {
-  id: number;
-  group: number | ProductGroup;
-  name: string;
-  nameRu: string;
-  slug: string;
+  title: string;
+  description?: string | null;
+  /**
+   * https://www.instagram.com/reel/…/ или https://www.instagram.com/p/…/
+   */
+  instagram?: string | null;
+  /**
+   * https://www.tiktok.com/@underwood.by/video/… — для короткой ссылки откройте ролик и скопируйте полный адрес.
+   */
+  tiktok?: string | null;
+  primarySource?: ('instagram' | 'tiktok') | null;
+  /**
+   * Видео появится в карточке каждого выбранного растения.
+   */
+  products?: (number | ProductItem)[] | null;
+  /**
+   * Без обложки используем фото связанного растения или фон с кнопкой воспроизведения.
+   */
+  cover?: (number | null) | Media;
+  published?: boolean | null;
+  /**
+   * Новые ролики идут первыми. Видимость определяет флажок публикации.
+   */
+  publishedAt: string;
   updatedAt: string;
   createdAt: string;
 }
@@ -311,6 +323,31 @@ export interface ProductItem {
      */
     image?: (number | null) | Media;
   };
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "product-categories".
+ */
+export interface ProductCategory {
+  id: number;
+  group: number | ProductGroup;
+  name: string;
+  nameRu: string;
+  slug: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "product-groups".
+ */
+export interface ProductGroup {
+  id: number;
+  name: string;
+  nameRu: string;
+  slug: string;
   updatedAt: string;
   createdAt: string;
 }
@@ -776,6 +813,10 @@ export interface PayloadLockedDocument {
         value: number | Media;
       } | null)
     | ({
+        relationTo: 'videos';
+        value: number | Video;
+      } | null)
+    | ({
         relationTo: 'product-groups';
         value: number | ProductGroup;
       } | null)
@@ -990,6 +1031,23 @@ export interface MediaSelect<T extends boolean = true> {
               filename?: T;
             };
       };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "videos_select".
+ */
+export interface VideosSelect<T extends boolean = true> {
+  title?: T;
+  description?: T;
+  instagram?: T;
+  tiktok?: T;
+  primarySource?: T;
+  products?: T;
+  cover?: T;
+  published?: T;
+  publishedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

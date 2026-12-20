@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 import { cache } from 'react'
 import { Button } from '@/components/ui/button'
 import { ArrowLeft } from 'lucide-react'
+import { getVideos } from '../../videos/getVideos'
 import { ProductClient } from './ProductClient'
 import { CareGuideSection } from './CareGuideSection'
 import { PlantCard } from '../../_components/plantCard/PlantCard'
@@ -84,6 +85,7 @@ export default async function ProductPage({ params, searchParams }: ProductPageP
     notFound()
   }
 
+  const { videos } = await getVideos({productId:product.itemId,products})
   const selectedQuery = selectionParams(query)
   const pots = product.variants.flatMap((variant) => variant.pots)
   const prices = pots.map((pot) => pot.price)
@@ -174,7 +176,7 @@ export default async function ProductPage({ params, searchParams }: ProductPageP
         </div>
       </section>
 
-      <CareGuideSection product={product} />
+      <CareGuideSection product={product} videos={videos} />
 
       {similarProducts.length > 0 && (
         <section className="py-12 bg-background">

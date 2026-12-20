@@ -8,7 +8,7 @@ import type {
 
 import { resolveRelationId } from './resolve-relation-id'
 
-function invalidatePaths(paths: string[]) {
+export function invalidatePaths(paths: string[]) {
   if (process.env.NEXT_PHASE === 'phase-production-build') return
 
   try {

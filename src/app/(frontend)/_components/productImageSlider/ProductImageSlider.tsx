@@ -2,7 +2,7 @@
 
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { A11y } from 'swiper/modules'
 import { Swiper, SwiperSlide } from 'swiper/react'
 import type { Swiper as SwiperInstance } from 'swiper'
@@ -28,7 +28,12 @@ type ProductImageSliderProps = {
   href?: string
 }
 
-export function ProductImageSlider({
+export function ProductImageSlider(props: ProductImageSliderProps) {
+  const slideKey = props.images.map((image) => image.id).join(':')
+  return <Slider key={slideKey} {...props} />
+}
+
+function Slider({
   images,
   fallbackImage,
   productName,
@@ -43,21 +48,6 @@ export function ProductImageSlider({
   const [lockedIndex, setLockedIndex] = useState(0)
   const [visibleIndex, setVisibleIndex] = useState(0)
   const slides = images.length > 0 ? images : [{ id: -1, url: fallbackImage, alt: productName }]
-  const slideKey = slides.map((image) => image.id).join(':')
-
-  useEffect(() => {
-    setLockedIndex(0)
-    setVisibleIndex(0)
-
-    const swiper = swiperRef.current
-    if (!swiper || swiper.destroyed) return
-
-    requestAnimationFrame(() => {
-      if (swiper.destroyed) return
-      swiper.update()
-      swiper.slideTo(0, 0, false)
-    })
-  }, [slideKey])
 
   const preview = (index: number) => {
     swiperRef.current?.slideTo(index)
@@ -83,7 +73,6 @@ export function ProductImageSlider({
       }}
     >
       <Swiper
-        key={slideKey}
         modules={[A11y]}
         slidesPerView={1}
         resistanceRatio={0.65}
@@ -95,7 +84,9 @@ export function ProductImageSlider({
         resizeObserver
         onSwiper={(swiper) => {
           swiperRef.current = swiper
-          requestAnimationFrame(() => swiper.update())
+          requestAnimationFrame(() => {
+            if (!swiper.destroyed) swiper.update()
+          })
         }}
         onSlideChange={(swiper) => setVisibleIndex(swiper.activeIndex)}
         onTouchEnd={(swiper) => {

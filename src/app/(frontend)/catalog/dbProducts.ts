@@ -51,6 +51,7 @@ type DBProductVariant = DBProductVariantBase | DBProductVariantWithValue
 
 export type DBProduct = Omit<Product, 'id' | 'image' | 'variants'> & {
   itemId: number
+  plantCategory: Pick<PayloadProductCategory, 'slug' | 'nameRu'>
   slug: string
   updatedAt: string
   image: string
@@ -414,6 +415,7 @@ function normalizeProduct(groupedProduct: GroupedProduct): DBProduct | null {
 
   return {
     itemId: groupedProduct.item.id,
+    plantCategory: { slug: groupedProduct.category.slug, nameRu: groupedProduct.category.nameRu },
     slug: groupedProduct.item.slug,
     updatedAt: groupedProduct.item.updatedAt,
     meta: (groupedProduct.item as PayloadProductItem & { meta?: SeoMeta | null }).meta,
@@ -488,7 +490,7 @@ export async function getDbProducts(
           },
           populate: {
             'product-items': { nameRu: true, slug: true, updatedAt: true },
-            'product-categories': { nameRu: true, group: true },
+            'product-categories': { slug: true, nameRu: true, group: true },
             'product-groups': { name: true, slug: true },
             'product-sizes': { label: true },
             'product-ages': { label: true, months: true },

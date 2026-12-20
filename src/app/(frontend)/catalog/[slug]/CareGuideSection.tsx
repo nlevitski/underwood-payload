@@ -2,7 +2,6 @@ import {
   CalendarDays,
   Droplets,
   Palette,
-  PlayCircle,
   Ruler,
   Sparkles,
   Sprout,
@@ -12,6 +11,9 @@ import {
   Video,
 } from 'lucide-react'
 
+import Link from 'next/link'
+import { VideoGrid } from '../../videos/VideoGrid'
+import type { VideoCardData } from '../../videos/getVideos'
 import type { DBProduct } from '../dbProducts'
 
 const careMeta = {
@@ -61,7 +63,8 @@ const botanicalMeta = [
 ] as const
 
 type CareGuideSectionProps = {
-  product: Pick<DBProduct, 'name' | 'attributes' | 'cares' | 'videos'>
+  product: Pick<DBProduct, 'name' | 'attributes' | 'cares'>
+  videos: VideoCardData[]
 }
 
 function splitParagraphs(value: string) {
@@ -71,33 +74,7 @@ function splitParagraphs(value: string) {
     .filter(Boolean)
 }
 
-function getVideoReviews(productName: string, videos: DBProduct['videos']) {
-  if (videos?.length) {
-    return videos.map((video, index) => ({
-      id: `${video.type}-${index}`,
-      title: video.title,
-      platform: video.type === 'instagram' ? 'Instagram' : 'YouTube',
-      description: 'Видео будет доступно после добавления ссылки в CMS.',
-    }))
-  }
-
-  return [
-    {
-      id: 'overview',
-      title: `Видеообзор: ${productName}`,
-      platform: 'YouTube',
-      description: 'Короткий обзор внешнего вида, размера и вариантов посадки.',
-    },
-    {
-      id: 'planting',
-      title: 'Посадка и уход после покупки',
-      platform: 'Instagram',
-      description: 'Практические рекомендации для первых недель после высадки.',
-    },
-  ]
-}
-
-export function CareGuideSection({ product }: CareGuideSectionProps) {
+export function CareGuideSection({ product, videos }: CareGuideSectionProps) {
   const attributes = product.attributes
   const botanicalItems = botanicalMeta.flatMap((item) => {
     const value = attributes?.[item.key]?.trim()
@@ -105,7 +82,6 @@ export function CareGuideSection({ product }: CareGuideSectionProps) {
     return value ? [{ ...item, value }] : []
   })
   const notes = attributes?.notes?.trim()
-  const videos = getVideoReviews(product.name, product.videos)
   const hasBotanicalContent = botanicalItems.length > 0 || Boolean(notes)
   const hasCareContent = product.cares.length > 0
   const hasLeftColumn = hasBotanicalContent || videos.length > 0
@@ -187,34 +163,9 @@ export function CareGuideSection({ product }: CareGuideSectionProps) {
                   <div className="px-5 sm:px-6 py-4 border-b border-border/70 flex items-center gap-2.5">
                     <Video className="h-4 w-4 text-forest" />
                     <h3 className="font-semibold text-foreground">Видеообзоры</h3>
+                    <Link href="/videos" className="ml-auto text-sm font-semibold text-forest hover:underline">Все видео →</Link>
                   </div>
-                  <div className="p-5 sm:p-6 grid gap-4 sm:grid-cols-2">
-                    {videos.map((video) => (
-                      <div
-                        key={video.id}
-                        className="rounded-xl border border-border/70 bg-muted/60 overflow-hidden"
-                      >
-                        <div className="aspect-video bg-accent/50 flex items-center justify-center">
-                          <div className="h-12 w-12 rounded-full bg-background/95 shadow-soft flex items-center justify-center">
-                            <PlayCircle className="h-6 w-6 text-forest" />
-                          </div>
-                        </div>
-                        <div className="px-4 py-3 bg-background border-t border-border/70">
-                          <div className="flex items-center justify-between gap-3">
-                            <p className="text-sm font-medium text-foreground truncate">
-                              {video.title}
-                            </p>
-                            <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground shrink-0">
-                              {video.platform}
-                            </span>
-                          </div>
-                          <p className="text-xs text-muted-foreground leading-relaxed mt-1.5">
-                            {video.description}
-                          </p>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
+                  <VideoGrid compact videos={videos}/>
                 </div>
               )}
             </div>

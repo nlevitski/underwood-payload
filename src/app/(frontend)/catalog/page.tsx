@@ -1,3 +1,5 @@
+import { cache } from 'react'
+import { catalogSEO, catalogSections, sectionCopy } from './catalogSections'
 import type { Metadata } from 'next'
 
 import { getPayloadClient } from '@/lib/payload/client'
@@ -5,6 +7,8 @@ import { CatalogClient } from './CatalogClient'
 import { getDbProducts } from './dbProducts'
 import { getPageGlobal, getSiteSettings } from '@/globals/fetchers'
 import { buildMetadata } from '@/lib/seo/metadata'
+
+const loadProducts = cache(async () => getDbProducts(await getPayloadClient()))
 
 type CatalogSearchParams = Record<string, string | string[] | undefined>
 
@@ -35,16 +39,22 @@ export async function generateMetadata({
 }: {
   searchParams: Promise<CatalogSearchParams>
 }): Promise<Metadata> {
-  const resolvedSearchParams = await searchParams
-  const [page, settings] = await Promise.all([getPageGlobal('catalog-page'), getSiteSettings()])
-
+  const [params, page, settings, products] = await Promise.all([
+    searchParams,
+    getPageGlobal('catalog-page'),
+    getSiteSettings(),
+    loadProducts(),
+  ])
+  const seo = catalogSEO(params, catalogSections(products), products.length)
+  const copy = seo.section && sectionCopy(seo.section)
+  const suffix = seo.page > 1 ? ` — страница ${seo.page}` : ''
   return buildMetadata({
-    meta: page.meta,
+    meta: copy || suffix ? { image: page.meta?.image } : page.meta,
     settings,
-    path: '/catalog',
-    fallbackTitle: page.heading,
-    fallbackDescription: page.description,
-    noIndex: serializeSearchParams(resolvedSearchParams).length > 0,
+    path: seo.path,
+    fallbackTitle: (copy ? `${copy.heading} — цены и наличие под Минском` : page.heading) + suffix,
+    fallbackDescription: copy?.description ?? page.description,
+    noIndex: seo.noIndex,
   })
 }
 
@@ -54,11 +64,7 @@ export default async function CatalogPage({
   searchParams: Promise<CatalogSearchParams>
 }) {
   const resolvedSearchParams = await searchParams
-  const payload = await getPayloadClient()
-  const [dbProducts, page] = await Promise.all([
-    getDbProducts(payload),
-    getPageGlobal('catalog-page'),
-  ])
+  const [dbProducts, page] = await Promise.all([loadProducts(), getPageGlobal('catalog-page')])
 
   const queryKey = serializeSearchParams(resolvedSearchParams) || 'catalog'
 

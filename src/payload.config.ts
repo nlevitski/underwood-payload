@@ -9,6 +9,8 @@ import { fileURLToPath } from 'url'
 import sharp from 'sharp'
 
 import { Users } from './collections/Users'
+import { Videos } from './collections/Videos/config'
+import { ensureVideoSchema } from './collections/Videos/ensure-schema'
 import { Media } from './collections/Media/config'
 import { ProductGroups } from './collections/ProductGroups/config'
 import { ProductCategories } from './collections/ProductCategories/config'
@@ -65,7 +67,10 @@ const globalPaths: Record<string, string> = {
 }
 
 export default buildConfig({
-  onInit: backfillHomepagePopularPlantHierarchy,
+  onInit: async (payload) => {
+    await ensureVideoSchema(payload)
+    await backfillHomepagePopularPlantHierarchy(payload)
+  },
   serverURL: payloadServerURL,
   cors: [payloadServerURL],
   csrf: [payloadServerURL],
@@ -97,6 +102,7 @@ export default buildConfig({
   collections: [
     Users,
     Media,
+    Videos,
     ProductGroups,
     ProductCategories,
     ProductItems,
@@ -125,6 +131,7 @@ export default buildConfig({
     // The project deploys a verified SQLite snapshot. Automatic dev pushes can race
     // across Next.js workers and attempt to recreate existing indexes.
     push: false,
+    busyTimeout: 5000,
     client: {
       url: env.DATABASE_URL,
     },
