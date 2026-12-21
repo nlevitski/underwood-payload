@@ -1,11 +1,20 @@
-import { ValidationError, type CollectionConfig } from 'payload'
+import { ValidationError, type CollectionConfig, type FieldAccess } from 'payload'
 import { invalidatePaths } from '@/hooks/revalidate-frontend.hook'
 import { videoSource } from '@/lib/video-source'
+import { instagramEndpoints } from '@/lib/instagram/endpoint'
+
+const sourceAccess: Record<'read' | 'create' | 'update', FieldAccess> = {
+  read: ({ req }) => !!req.user,
+  create: () => false,
+  update: () => false,
+}
 
 export const Videos: CollectionConfig<'videos'> = {
   slug: 'videos',
+  endpoints: instagramEndpoints,
   labels: { singular: 'Видео', plural: 'Видео' },
   admin: {
+    components: { beforeList: ['/components/InstagramSync#InstagramSync'] },
     useAsTitle: 'title',
     defaultColumns: ['title', 'published', 'primarySource', 'products', 'publishedAt'],
     description: 'Если ролик есть в двух соцсетях, укажите обе ссылки в одной записи.',
@@ -54,6 +63,28 @@ export const Videos: CollectionConfig<'videos'> = {
   fields: [
     { name: 'title', label: 'Название', type: 'text', required: true, maxLength: 140 },
     { name: 'description', label: 'Описание', type: 'textarea', maxLength: 1200 },
+    {
+      name: 'instagramCaption',
+      label: 'Исходная подпись Instagram',
+      type: 'textarea',
+      access: sourceAccess,
+      admin: { readOnly: true, condition: (data) => !!data.instagramId },
+    },
+    {
+      name: 'instagramId',
+      label: 'ID публикации Instagram',
+      type: 'text',
+      unique: true,
+      access: sourceAccess,
+      admin: { readOnly: true, position: 'sidebar', condition: (data) => !!data.instagramId },
+    },
+    {
+      name: 'instagramSyncedAt',
+      label: 'Импортировано',
+      type: 'date',
+      access: sourceAccess,
+      admin: { readOnly: true, position: 'sidebar', condition: (data) => !!data.instagramId },
+    },
     {
       name: 'instagram',
       label: 'Instagram',

@@ -2,7 +2,7 @@ import type { Payload } from 'payload'
 
 // Underwood deploys an existing SQLite snapshot with schema push disabled.
 // Keep the two new tables and the document-lock relation in one transaction.
-export async function ensureVideoSchema(payload: Payload) {
+async function ensureBaseSchema(payload: Payload) {
   const client = payload.db.drizzle.$client
   const check = "SELECT 1 FROM sqlite_master WHERE type='table' AND name='videos'"
   if ((await client.execute(check)).rows.length) return
@@ -44,6 +44,27 @@ export async function ensureVideoSchema(payload: Payload) {
         CREATE INDEX videos_rels_product_items_id_idx ON videos_rels(product_items_id);
         ALTER TABLE payload_locked_documents_rels ADD COLUMN videos_id integer REFERENCES videos(id) ON DELETE CASCADE;
         CREATE INDEX payload_locked_documents_rels_videos_id_idx ON payload_locked_documents_rels(videos_id);
+      `)
+    }
+    await tx.commit()
+  } finally {
+    tx.close()
+  }
+}
+
+export async function ensureVideoSchema(payload: Payload) {
+  await ensureBaseSchema(payload)
+  const client = payload.db.drizzle.$client
+  const check = "SELECT 1 FROM pragma_table_info('videos') WHERE name = 'instagram_id'"
+  if ((await client.execute(check)).rows.length) return
+  const tx = await client.transaction('write')
+  try {
+    if (!(await tx.execute(check)).rows.length) {
+      await tx.executeMultiple(`
+        ALTER TABLE videos ADD COLUMN instagram_id text;
+        ALTER TABLE videos ADD COLUMN instagram_caption text;
+        ALTER TABLE videos ADD COLUMN instagram_synced_at text;
+        CREATE UNIQUE INDEX videos_instagram_id_idx ON videos(instagram_id);
       `)
     }
     await tx.commit()

@@ -1,0 +1,62 @@
+.instagram-sync {
+  margin-bottom: 1.5rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: 6px;
+  background: var(--theme-elevation-50);
+  fieldset {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+  }
+  p,
+  details,
+  [role='status']:not(:empty) {
+    margin: 0.75rem 0 0;
+  }
+  summary {
+    cursor: pointer;
+    width: fit-content;
+  }
+  &__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem 1rem;
+    & > a {
+      margin-left: auto;
+    }
+    &:not(:first-child) {
+      margin-top: 0.75rem;
+    }
+  }
+  input,
+  button {
+    background: var(--theme-bg);
+    color: var(--theme-text);
+    border: 1px solid var(--theme-elevation-250);
+    padding: 0.55rem 0.85rem;
+    font: inherit;
+    border-radius: 4px;
+    max-width: 100%;
+  }
+  input {
+    flex: 1;
+    min-width: min(100%, 16rem);
+  }
+  button {
+    cursor: pointer;
+  }
+  button:first-of-type {
+    background: var(--theme-text);
+    color: var(--theme-bg);
+  }
+  button:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+  button:enabled:hover {
+    border-color: var(--theme-text);
+  }
+}

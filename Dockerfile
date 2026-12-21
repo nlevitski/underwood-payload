@@ -47,8 +47,10 @@ COPY --from=builder --chown=node:node /app/.next/standalone ./
 COPY --from=builder --chown=node:node /app/.sharp-libvips/ ./node_modules/.pnpm/
 COPY --from=builder --chown=node:node /app/.next/static ./.next/static
 
+COPY --chown=node:node scripts/instagram-scheduler.mjs ./instagram-scheduler.mjs
+
 USER node
 
 EXPOSE 3005
 
-CMD ["node", "server.js"]
+CMD ["node", "--import", "./instagram-scheduler.mjs", "server.js"]

@@ -278,6 +278,9 @@ export interface Video {
   id: number;
   title: string;
   description?: string | null;
+  instagramCaption?: string | null;
+  instagramId?: string | null;
+  instagramSyncedAt?: string | null;
   /**
    * https://www.instagram.com/reel/…/ или https://www.instagram.com/p/…/
    */
@@ -1039,6 +1042,9 @@ export interface MediaSelect<T extends boolean = true> {
 export interface VideosSelect<T extends boolean = true> {
   title?: T;
   description?: T;
+  instagramCaption?: T;
+  instagramId?: T;
+  instagramSyncedAt?: T;
   instagram?: T;
   tiktok?: T;
   primarySource?: T;
