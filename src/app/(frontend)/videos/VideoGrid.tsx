@@ -7,6 +7,8 @@ import Link from 'next/link'
 import { useState } from 'react'
 import type { VideoCardData } from './getVideos'
 import { VideoEmbed, ZoomButton } from './VideoEmbed'
+import { videoCaption } from './video-caption'
+import './video-dialog.css'
 
 export function PlantLinks({ plants }: Pick<VideoCardData, 'plants'>) {
   return (
@@ -28,62 +30,77 @@ function Player({ video }: { video: VideoCardData }) {
   const [active, setActive] = useState(0)
   const source = video.sources[active]
   const [zoomed, setZoomed] = useState(video.portrait)
+  const caption = videoCaption(video)
+  const instagram = source.platform === 'instagram'
   return (
-    <Dialog.Content className="fixed top-1/2 left-1/2 z-[101] max-h-[94dvh] w-[min(100%,456px)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto overscroll-contain rounded-2xl bg-background shadow-xl md:grid md:w-[min(94vw,880px)] md:grid-cols-[52%_1fr]">
+    <Dialog.Content className="video-dialog fixed top-1/2 left-1/2 z-[101] -translate-x-1/2 -translate-y-1/2 overscroll-contain rounded-2xl bg-background shadow-xl">
       <Dialog.Close
         aria-label="Закрыть видео"
         className="absolute top-3 right-3 z-10 grid size-10 place-items-center rounded-full bg-white text-foreground shadow-sm hover:bg-accent"
       >
         <X aria-hidden className="size-5" />
       </Dialog.Close>
-      {source.platform === 'instagram' && (
-        <div className="absolute top-4 left-5 z-10 text-sm md:left-[55%]">
+      {instagram && (
+        <div className="absolute top-5 left-5 text-sm md:hidden">
           <ZoomButton zoomed={zoomed} toggle={() => setZoomed(!zoomed)} />
         </div>
       )}
-      <div className="relative mt-14 h-[min(90dvh,calc(125vw+208px),780px)] overflow-hidden md:mt-0">
-        <VideoEmbed zoomed={zoomed} source={source} title={video.title} />
+      <div className="video-dialog-player">
+        <VideoEmbed fill zoomed={zoomed} source={source} title={video.title} />
       </div>
-      <div className="min-w-0 space-y-5 p-5 md:pt-16 md:px-8 md:pb-8">
-        <Dialog.Title className="text-xl font-bold text-balance wrap-anywhere md:text-2xl">
-          {video.title}
-        </Dialog.Title>
-        <Dialog.Description className="whitespace-pre-line text-muted-foreground wrap-anywhere">
-          {video.description || 'Если ролик недоступен, откройте его в соцсети.'}
-        </Dialog.Description>
-        {video.sources.length > 1 && (
-          <div>
-            <p className="mb-2 text-sm text-muted-foreground">Смотреть через</p>
-            <div className="flex flex-wrap gap-2">
-              {video.sources.map((item, index) => (
-                <button
-                  type="button"
-                  key={item.platform}
-                  onClick={() => setActive(index)}
-                  aria-pressed={active === index}
-                  className="rounded-full bg-cream-dark px-5 py-2.5 text-sm font-semibold aria-pressed:bg-forest aria-pressed:text-white"
-                >
-                  {item.label}
-                </button>
-              ))}
+      <div className="video-dialog-info">
+        <div className="my-auto space-y-5">
+          <Dialog.Title className="text-xl font-bold text-balance wrap-anywhere md:text-2xl">
+            {video.title}
+          </Dialog.Title>
+          <Dialog.Description
+            className={
+              caption ? 'whitespace-pre-line text-muted-foreground wrap-anywhere' : 'sr-only'
+            }
+          >
+            {caption || 'Видео из питомника'}
+          </Dialog.Description>
+          {video.sources.length > 1 && (
+            <div>
+              <p className="mb-2 text-sm text-muted-foreground">Смотреть через</p>
+              <div className="flex flex-wrap gap-2">
+                {video.sources.map((item, index) => (
+                  <button
+                    type="button"
+                    key={item.platform}
+                    onClick={() => setActive(index)}
+                    aria-pressed={active === index}
+                    className="rounded-full bg-cream-dark px-5 py-2.5 text-sm font-semibold aria-pressed:bg-forest aria-pressed:text-white"
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
             </div>
+          )}
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-sm">
+            <a
+              href={source.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 text-sm font-semibold text-forest hover:underline"
+            >
+              Открыть в {source.label}
+              <ArrowUpRight aria-hidden className="size-4" />
+            </a>
+            {instagram && (
+              <div className="hidden md:flex">
+                <ZoomButton zoomed={zoomed} toggle={() => setZoomed(!zoomed)} />
+              </div>
+            )}
           </div>
-        )}
-        <a
-          href={source.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 text-sm font-semibold text-forest hover:underline"
-        >
-          Открыть в {source.label}
-          <ArrowUpRight aria-hidden className="size-4" />
-        </a>
-        {!!video.plants.length && (
-          <div className="border-t pt-4">
-            <p className="mb-2 text-sm text-muted-foreground">Растения в видео</p>
-            <PlantLinks plants={video.plants} />
-          </div>
-        )}
+          {!!video.plants.length && (
+            <div className="border-t pt-4">
+              <p className="mb-2 text-sm text-muted-foreground">Растения в видео</p>
+              <PlantLinks plants={video.plants} />
+            </div>
+          )}
+        </div>
       </div>
     </Dialog.Content>
   )

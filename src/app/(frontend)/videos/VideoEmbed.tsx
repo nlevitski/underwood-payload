@@ -23,10 +23,12 @@ export function VideoEmbed({
   source,
   title,
   zoomed,
+  fill = false,
 }: {
   source: VideoSource
   title: string
   zoomed: boolean
+  fill?: boolean
 }) {
   const ref = useRef<HTMLIFrameElement>(null)
 
@@ -59,13 +61,15 @@ export function VideoEmbed({
       const mediaHeight = Math.round(width * 1.25) - 2 * inset
       const mediaWidth = Math.round((mediaHeight * 9) / 16) - 2
       const crop = instagram && zoomed && height > mediaHeight + mediaTop
+      const fitMedia = fill ? Math.max : Math.min
       const scale = crop
-        ? Math.min(w / mediaWidth, h / mediaHeight)
+        ? fitMedia(w / mediaWidth, h / mediaHeight)
         : Math.min(1, w / width, h / height)
       const offset = crop ? (height - mediaHeight) / 2 - mediaTop : 0
-      frame.style.clipPath = crop
-        ? `inset(${mediaTop}px ${(width - mediaWidth) / 2}px ${height - mediaHeight - mediaTop}px round 16px)`
-        : 'none'
+      frame.style.clipPath =
+        crop && !fill
+          ? `inset(${mediaTop}px ${(width - mediaWidth) / 2}px ${height - mediaHeight - mediaTop}px round 16px)`
+          : 'none'
       frame.style.transform = `translate(-50%, -50%) scale(${scale}) translateY(${offset}px)`
     }
     const measure = (event: MessageEvent) => {
@@ -96,7 +100,7 @@ export function VideoEmbed({
       observer.disconnect()
       window.removeEventListener('message', measure)
     }
-  }, [source, zoomed])
+  }, [source, zoomed, fill])
 
   return (
     <iframe

@@ -1,0 +1,41 @@
+.video-dialog {
+  width: min(100%, 438.75px, max(280px, (94dvh - 56px) * 9 / 16));
+  max-height: 94dvh;
+  overflow-y: auto;
+  padding-top: 56px;
+}
+.video-dialog-player {
+  position: relative;
+  aspect-ratio: 9 / 16;
+  width: 100%;
+  overflow: hidden;
+}
+.video-dialog-player iframe {
+  border-radius: 0;
+}
+.video-dialog-info {
+  padding: 20px;
+}
+@media (min-width: 768px) {
+  .video-dialog {
+    /* Size the panel from the available video height, keeping room for the text. */
+    --video-width: min(50.625dvh, 438.75px, 94vw - 336px);
+    display: grid;
+    grid-template-columns: var(--video-width) 1fr;
+    grid-template-rows: minmax(0, 1fr);
+    width: min(94vw, var(--video-width) + 412px);
+    height: calc(var(--video-width) * 16 / 9);
+    padding: 0;
+    overflow: hidden;
+  }
+  .video-dialog-info {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: 64px 32px;
+  }
+  .video-dialog-info > div {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}

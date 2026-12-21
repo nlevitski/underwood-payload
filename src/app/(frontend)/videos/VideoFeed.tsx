@@ -7,12 +7,11 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { PlantLinks } from './VideoGrid'
 import { VideoEmbed, ZoomButton } from './VideoEmbed'
 import type { VideoCardData } from './getVideos'
+import { videoCaption } from './video-caption'
 import './feed.css'
 
 function Details({ video }: { video: VideoCardData }) {
-  const caption = video.description?.startsWith(video.title)
-    ? video.description.slice(video.title.length).trim()
-    : video.description
+  const caption = videoCaption(video)
   return (
     <Dialog.Root>
       <Dialog.Trigger className="block w-full text-left hover:text-forest">
