@@ -51,7 +51,8 @@ export async function getVideos(options: Options) {
             depth: 0,
             pagination: false,
             where: { id: { in: coverIds } },
-            select: { sizes: true, url: true },
+            // Payload needs the filename to build the original URL for covers smaller than size S.
+            select: { sizes: true, filename: true, url: true },
           })
           .then((result) => result.docs)
       : [],
