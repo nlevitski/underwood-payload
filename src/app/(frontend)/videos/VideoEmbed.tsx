@@ -53,15 +53,18 @@ export function VideoEmbed({
       frame.style.height = height + 'px'
       // Zoom the existing player in place so changing the view doesn't restart playback.
       // Keep the full post available for Instagram's own controls and other aspect ratios.
-      const mediaHeight = Math.round(width * 1.25)
+      // Stay just inside Instagram's rounded poster so its black corners don't show through.
+      const inset = 2
+      const mediaTop = 54 + inset
+      const mediaHeight = Math.round(width * 1.25) - 2 * inset
       const mediaWidth = Math.round((mediaHeight * 9) / 16) - 2
-      const crop = instagram && zoomed && height > mediaHeight + 54
+      const crop = instagram && zoomed && height > mediaHeight + mediaTop
       const scale = crop
         ? Math.min(w / mediaWidth, h / mediaHeight)
         : Math.min(1, w / width, h / height)
-      const offset = crop ? (height - mediaHeight) / 2 - 54 : 0
+      const offset = crop ? (height - mediaHeight) / 2 - mediaTop : 0
       frame.style.clipPath = crop
-        ? `inset(54px ${(width - mediaWidth) / 2}px ${height - mediaHeight - 54}px round 12px)`
+        ? `inset(${mediaTop}px ${(width - mediaWidth) / 2}px ${height - mediaHeight - mediaTop}px round 16px)`
         : 'none'
       frame.style.transform = `translate(-50%, -50%) scale(${scale}) translateY(${offset}px)`
     }

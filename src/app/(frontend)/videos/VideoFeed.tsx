@@ -66,34 +66,36 @@ export function VideoFeed({ videos, start }: { videos: VideoCardData[]; start: n
   const source = video.sources[platform]
   const zoomed = zoomPreference ?? video.portrait
   const multiple = count > 1
+  const hasPrevious = index > 0
+  const hasNext = index < count - 1
 
-  // Keep the live iframe in the middle. The two neighbours are lightweight previews only.
+  // Give each video a fixed snap point. Only the active slide mounts a player.
   useLayoutEffect(() => {
     const element = feed.current
     if (!element || !multiple) return
-    const center = () => {
+    const alignPlayer = () => {
       layoutHeight.current = element.clientHeight
-      element.scrollTop = element.clientHeight
+      element.scrollTop = index * element.getBoundingClientRect().height
     }
     element.dataset.ready = 'true'
-    center()
-    const observer = new ResizeObserver(center)
+    alignPlayer()
+    const observer = new ResizeObserver(alignPlayer)
     observer.observe(element)
     return () => observer.disconnect()
-  }, [multiple])
+  }, [index, multiple])
 
   const navigate = useCallback(
-    (step: number) => {
+    (step: -1 | 1) => {
       const element = feed.current
-      if (!element || !multiple) return
+      if (!element || (step === -1 ? !hasPrevious : !hasNext)) return
       element.scrollTo({
-        top: (1 + step) * element.clientHeight,
+        top: (index + step) * element.getBoundingClientRect().height,
         behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
           ? 'instant'
           : 'smooth',
       })
     },
-    [multiple],
+    [index, hasPrevious, hasNext],
   )
 
   useEffect(() => {
@@ -119,100 +121,98 @@ export function VideoFeed({ videos, start }: { videos: VideoCardData[]; start: n
     if (!element || !multiple || !element.clientHeight) return
     // A resize can re-snap to the old neighbour before ResizeObserver recenters the list.
     if (element.clientHeight !== layoutHeight.current) return
-    const distance = element.scrollTop - element.clientHeight
-    if (
-      element.scrollTop > 0.5 &&
-      element.scrollTop + element.clientHeight < element.scrollHeight - 0.5
-    )
-      return
-    element.scrollTop = element.clientHeight
+    const height = element.getBoundingClientRect().height
+    const target = Math.round(element.scrollTop / height)
+    if (target === index || target < 0 || target >= count) return
+    if (Math.abs(element.scrollTop - target * height) > 1) return
     setPlatform(0)
-    setIndex((current) => (current + Math.sign(distance) + count) % count)
+    setIndex(target)
   }
 
-  function preview(offset: number) {
-    const item = videos[(index + offset + count) % count]
+  function preview(item: VideoCardData) {
     return (
-      <div className="feed-slide" aria-hidden>
+      <>
         <div className="feed-player">
           {item.cover && (
             <Image fill src={item.cover} alt="" sizes="460px" className="object-contain" />
           )}
         </div>
         <div className="feed-title font-bold wrap-anywhere">{item.title}</div>
-      </div>
+      </>
     )
   }
 
-  return (
-    <section ref={feed} className="reel-feed" aria-label="Лента видео" onScroll={onScroll}>
-      {multiple && preview(-1)}
-      <article className="feed-slide">
-        <div className="feed-player">
-          <VideoEmbed zoomed={zoomed} title={video.title} source={source} />
-        </div>
-        <div className="feed-info">
-          <div className="feed-text min-w-0" aria-live="polite" aria-atomic="true">
-            <div className="feed-counter">
-              <span className="feed-eyebrow">Видео из питомника</span>
-              <span>
-                {index + 1} / {count}
-              </span>
-              <div className="feed-links">
-                <a
-                  href={source.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="feed-link"
-                >
-                  <span className="feed-open">Открыть в</span> {source.label}{' '}
-                  <ArrowUpRight aria-hidden size={16} />
-                </a>
-                {source.platform === 'instagram' && (
-                  <ZoomButton zoomed={zoomed} toggle={() => setZoomPreference(!zoomed)} />
-                )}
-              </div>
-              {video.sources.length > 1 && (
-                <button
-                  className="feed-switch"
-                  type="button"
-                  onClick={() => setPlatform(1 - platform)}
-                >
-                  В {video.sources[1 - platform].label}
-                </button>
+  const active = (
+    <>
+      <div className="feed-player">
+        <VideoEmbed zoomed={zoomed} title={video.title} source={source} />
+      </div>
+      <div className="feed-info">
+        <div className="feed-text min-w-0" aria-live="polite" aria-atomic="true">
+          <div className="feed-counter">
+            <span className="feed-eyebrow">Видео из питомника</span>
+            <span>
+              {index + 1} / {count}
+            </span>
+            <div className="feed-links">
+              <a href={source.url} target="_blank" rel="noopener noreferrer" className="feed-link">
+                <span className="feed-open">Открыть в</span> {source.label}{' '}
+                <ArrowUpRight aria-hidden size={16} />
+              </a>
+              {source.platform === 'instagram' && (
+                <ZoomButton zoomed={zoomed} toggle={() => setZoomPreference(!zoomed)} />
               )}
             </div>
-            <Details key={video.id} video={video} />
-            {!!video.plants.length && (
-              <div className="feed-plants">
-                <PlantLinks plants={video.plants} />
-              </div>
+            {video.sources.length > 1 && (
+              <button
+                className="feed-switch"
+                type="button"
+                onClick={() => setPlatform(1 - platform)}
+              >
+                В {video.sources[1 - platform].label}
+              </button>
             )}
           </div>
-          {multiple && (
-            <div className="feed-actions">
-              <button
-                type="button"
-                aria-label="Предыдущее видео"
-                className="bg-accent text-forest"
-                onClick={() => navigate(-1)}
-              >
-                <ArrowUp aria-hidden size={22} />
-              </button>
-              <button
-                type="button"
-                aria-label="Следующее видео"
-                className="bg-forest text-white"
-                onClick={() => navigate(1)}
-              >
-                <ArrowDown aria-hidden size={22} />
-              </button>
-              <span>Листайте или нажимайте ↑ ↓</span>
+          <Details key={video.id} video={video} />
+          {!!video.plants.length && (
+            <div className="feed-plants">
+              <PlantLinks plants={video.plants} />
             </div>
           )}
         </div>
-      </article>
-      {multiple && preview(1)}
+        {multiple && (
+          <div className="feed-actions">
+            <button
+              type="button"
+              aria-label="Предыдущее видео"
+              disabled={!hasPrevious}
+              className="bg-accent text-forest"
+              onClick={() => navigate(-1)}
+            >
+              <ArrowUp aria-hidden size={22} />
+            </button>
+            <button
+              type="button"
+              aria-label="Следующее видео"
+              disabled={!hasNext}
+              className="bg-forest text-white"
+              onClick={() => navigate(1)}
+            >
+              <ArrowDown aria-hidden size={22} />
+            </button>
+            <span>{hasNext ? 'Листайте или нажимайте ↑ ↓' : 'Конец ленты'}</span>
+          </div>
+        )}
+      </div>
+    </>
+  )
+  return (
+    <section ref={feed} className="reel-feed" aria-label="Лента видео" onScroll={onScroll}>
+      {videos.map((item, position) => (
+        <article className="feed-slide" key={item.id} aria-hidden={position !== index || undefined}>
+          {position === index ? active : Math.abs(position - index) === 1 && preview(item)}
+        </article>
+      ))}
     </section>
   )
 }
