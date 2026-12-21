@@ -6,6 +6,15 @@ test('video feed stops at both ends and keeps one player on resize', async ({ pa
     route.fulfill({ body: '<html></html>', contentType: 'text/html' }),
   )
   await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        writeText: async (url: string) => {
+          document.body.dataset.copied = url
+        },
+      },
+    })
+  })
   await page.goto('http://localhost:3005/videos')
   const feed = page.getByRole('region', { name: 'Лента видео' })
   await expect(feed).toBeVisible()
@@ -35,6 +44,15 @@ test('video feed stops at both ends and keeps one player on resize', async ({ pa
     await next.click()
     await expect(counter).toHaveText(`${position} / ${total}`)
   }
+  await expect(page).toHaveURL(/\/videos\?video=\d+$/)
+  const shared = page.url()
+  const src = await player.getAttribute('src')
+  await feed.getByRole('button', { name: 'Скопировать ссылку на видео' }).click()
+  await expect(page.locator('body')).toHaveAttribute('data-copied', shared)
+  await page.goto(shared)
+  await expect(feed).toHaveAttribute('data-ready', 'true')
+  await expect(counter).toHaveText(`${total} / ${total}`)
+  await expect(player).toHaveAttribute('src', src!)
   await expect(next).toBeDisabled()
   await expect(feed.getByText('Конец ленты')).toBeVisible()
   await page.keyboard.press('ArrowDown')

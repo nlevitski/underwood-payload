@@ -11,11 +11,25 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
 const heading = 'Видео из питомника'
 const description = 'Показываем растения, делимся советами по посадке и уходу.'
 const pagePath = (page: number) => (page === 1 ? '/videos' : `/videos?page=${page}`)
-const load = cache(async (page: number) => {
-  const result = await getVideos({ feed: true })
-  if (page > 1 && page > result.totalPages) notFound()
-  return result
-})
+const load = cache(
+  async (pageParam: string | string[] | undefined, video: string | string[] | undefined) => {
+    const page = video === undefined ? pageNumber(pageParam) : 1
+    if (video !== undefined && (typeof video !== 'string' || !/^[1-9]\d*$/.test(video))) notFound()
+    const result = await getVideos({ feed: true })
+    if (page > 1 && page > result.totalPages) notFound()
+    const start =
+      video === undefined
+        ? (page - 1) * pageSize
+        : result.videos.findIndex((item) => String(item.id) === video)
+    if (start < 0) notFound()
+    return {
+      ...result,
+      start,
+      page: Math.floor(start / pageSize) + 1,
+      selected: video === undefined ? undefined : result.videos[start],
+    }
+  },
+)
 function pageNumber(value: string | string[] | undefined) {
   if (value === undefined) return 1
   if (typeof value !== 'string' || !/^[1-9]\d{0,6}$/.test(value)) notFound()
@@ -23,25 +37,29 @@ function pageNumber(value: string | string[] | undefined) {
 }
 
 export async function generateMetadata({ searchParams }: Props) {
-  const page = pageNumber((await searchParams).page)
-  const [settings, { videos }] = await Promise.all([getSiteSettings(), load(page)])
+  const params = await searchParams
+  const [settings, { videos, page, selected }] = await Promise.all([
+    getSiteSettings(),
+    load(params.page, params.video),
+  ])
   return buildMetadata({
     settings,
-    path: pagePath(page),
-    noIndex: videos.length === 0,
-    fallbackTitle: page === 1 ? heading : `${heading} — страница ${page}`,
-    fallbackDescription: description,
+    path: selected ? `/videos?video=${selected.id}` : pagePath(page),
+    noIndex: !!selected || videos.length === 0,
+    fallbackTitle: selected?.title ?? (page === 1 ? heading : `${heading} — страница ${page}`),
+    fallbackImage: selected?.cover,
+    fallbackDescription: selected?.description || description,
   })
 }
 
 export default async function VideoPage({ searchParams }: Props) {
-  const page = pageNumber((await searchParams).page)
-  const { videos, totalPages } = await load(page)
+  const params = await searchParams
+  const { videos, totalPages, start, page } = await load(params.page, params.video)
   if (videos.length) {
     return (
       <>
         <h1 className="sr-only">{heading}</h1>
-        <VideoFeed key={page} videos={videos} start={(page - 1) * pageSize} />
+        <VideoFeed key={start} videos={videos} start={start} />
         {totalPages > 1 && (
           <nav aria-label="Страницы ленты" className="sr-only focus-within:not-sr-only">
             {page > 1 && <Link href={pagePath(page - 1)}>← Назад</Link>}

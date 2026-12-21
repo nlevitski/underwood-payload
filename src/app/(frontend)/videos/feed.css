@@ -220,3 +220,14 @@ main:has(.reel-feed) {
     grid-template-rows: minmax(0, 1fr) 116px;
   }
 }
+@media (max-width: 767px) and (orientation: portrait), (max-width: 767px) and (min-height: 551px) {
+  .feed-actions {
+    display: grid;
+    grid-template-columns: repeat(2, 44px);
+    row-gap: 4px;
+  }
+  .feed-copy {
+    grid-column: 1 / -1;
+    justify-self: end;
+  }
+}

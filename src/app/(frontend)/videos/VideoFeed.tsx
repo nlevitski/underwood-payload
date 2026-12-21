@@ -1,6 +1,6 @@
 'use client'
 
-import { ArrowDown, ArrowUp, ArrowUpRight, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpRight, Check, Link2, X } from 'lucide-react'
 import Image from 'next/image'
 import { Dialog } from 'radix-ui'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -9,6 +9,39 @@ import { VideoEmbed, ZoomButton } from './VideoEmbed'
 import type { VideoCardData } from './getVideos'
 import { videoCaption } from './video-caption'
 import './feed.css'
+
+function CopyVideoLink({ id }: { id: number }) {
+  const [copied, setCopied] = useState(false)
+  useEffect(() => {
+    if (!copied) return
+    const timer = window.setTimeout(() => setCopied(false), 2000)
+    return () => window.clearTimeout(timer)
+  }, [copied])
+
+  async function copy() {
+    const link = new URL('/videos?video=' + id, window.location.origin).href
+    try {
+      await navigator.clipboard.writeText(link)
+      setCopied(true)
+    } catch {
+      window.prompt('Скопируйте ссылку на видео', link)
+    }
+  }
+
+  const label = copied ? 'Ссылка скопирована' : 'Скопировать ссылку на видео'
+  const Icon = copied ? Check : Link2
+  return (
+    <button
+      type="button"
+      className="feed-copy bg-accent text-forest"
+      aria-label={label}
+      title={label}
+      onClick={copy}
+    >
+      <Icon aria-hidden size={21} />
+    </button>
+  )
+}
 
 function Details({ video }: { video: VideoCardData }) {
   const caption = videoCaption(video)
@@ -126,6 +159,10 @@ export function VideoFeed({ videos, start }: { videos: VideoCardData[]; start: n
     if (Math.abs(element.scrollTop - target * height) > 1) return
     setPlatform(0)
     setIndex(target)
+    const url = new URL(window.location.href)
+    url.searchParams.delete('page')
+    url.searchParams.set('video', String(videos[target].id))
+    window.history.replaceState(null, '', url)
   }
 
   function preview(item: VideoCardData) {
@@ -179,29 +216,32 @@ export function VideoFeed({ videos, start }: { videos: VideoCardData[]; start: n
             </div>
           )}
         </div>
-        {multiple && (
-          <div className="feed-actions">
-            <button
-              type="button"
-              aria-label="Предыдущее видео"
-              disabled={!hasPrevious}
-              className="bg-accent text-forest"
-              onClick={() => navigate(-1)}
-            >
-              <ArrowUp aria-hidden size={22} />
-            </button>
-            <button
-              type="button"
-              aria-label="Следующее видео"
-              disabled={!hasNext}
-              className="bg-forest text-white"
-              onClick={() => navigate(1)}
-            >
-              <ArrowDown aria-hidden size={22} />
-            </button>
-            <span>{hasNext ? 'Листайте или нажимайте ↑ ↓' : 'Конец ленты'}</span>
-          </div>
-        )}
+        <div className="feed-actions">
+          <CopyVideoLink id={video.id} />
+          {multiple && (
+            <>
+              <button
+                type="button"
+                aria-label="Предыдущее видео"
+                disabled={!hasPrevious}
+                className="bg-accent text-forest"
+                onClick={() => navigate(-1)}
+              >
+                <ArrowUp aria-hidden size={22} />
+              </button>
+              <button
+                type="button"
+                aria-label="Следующее видео"
+                disabled={!hasNext}
+                className="bg-forest text-white"
+                onClick={() => navigate(1)}
+              >
+                <ArrowDown aria-hidden size={22} />
+              </button>
+              <span>{hasNext ? 'Листайте или нажимайте ↑ ↓' : 'Конец ленты'}</span>
+            </>
+          )}
+        </div>
       </div>
     </>
   )
