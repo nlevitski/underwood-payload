@@ -4,16 +4,16 @@ import { notFound } from 'next/navigation'
 import { getSiteSettings } from '@/globals/fetchers'
 import { buildMetadata } from '@/lib/seo/metadata'
 import { getSocialLinks } from '@/lib/social-links'
-import { VideoGrid } from './VideoGrid'
-import { getVideos } from './getVideos'
+import { VideoFeed } from './VideoFeed'
+import { getVideos, pageSize } from './getVideos'
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> }
 const heading = 'Видео из питомника'
 const description = 'Показываем растения, делимся советами по посадке и уходу.'
 const pagePath = (page: number) => (page === 1 ? '/videos' : `/videos?page=${page}`)
 const load = cache(async (page: number) => {
-  const result = await getVideos({ page })
-  if (page > 1 && !result.videos.length) notFound()
+  const result = await getVideos({ feed: true })
+  if (page > 1 && page > result.totalPages) notFound()
   return result
 })
 function pageNumber(value: string | string[] | undefined) {
@@ -37,7 +37,21 @@ export async function generateMetadata({ searchParams }: Props) {
 export default async function VideoPage({ searchParams }: Props) {
   const page = pageNumber((await searchParams).page)
   const { videos, totalPages } = await load(page)
-  const links = videos.length ? [] : getSocialLinks(await getSiteSettings())
+  if (videos.length) {
+    return (
+      <>
+        <h1 className="sr-only">{heading}</h1>
+        <VideoFeed key={page} videos={videos} start={(page - 1) * pageSize} />
+        {totalPages > 1 && (
+          <nav aria-label="Страницы ленты" className="sr-only focus-within:not-sr-only">
+            {page > 1 && <Link href={pagePath(page - 1)}>← Назад</Link>}
+            {page < totalPages && <Link href={pagePath(page + 1)}>Далее →</Link>}
+          </nav>
+        )}
+      </>
+    )
+  }
+  const links = getSocialLinks(await getSiteSettings())
   return (
     <>
       <section className="bg-cream-dark py-6 sm:py-11">
@@ -53,38 +67,25 @@ export default async function VideoPage({ searchParams }: Props) {
         </div>
       </section>
       <section aria-label="Лента видео" className="container py-6 sm:py-10">
-        {videos.length ? (
-          <VideoGrid videos={videos} />
-        ) : (
-          <div className="rounded-2xl border bg-card p-8 text-center">
-            <h2 className="text-xl font-semibold">Готовим первые видео для сайта</h2>
-            <div className="mt-4 flex flex-wrap justify-center gap-5 text-forest">
-              {links.map((link) => (
-                <a
-                  key={link.platform}
-                  href={link.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="underline"
-                >
-                  {link.label} ↗
-                </a>
-              ))}
-              <Link className="underline" href="/catalog">
-                Каталог растений
-              </Link>
-            </div>
+        <div className="rounded-2xl border bg-card p-8 text-center">
+          <h2 className="text-xl font-semibold">Готовим первые видео для сайта</h2>
+          <div className="mt-4 flex flex-wrap justify-center gap-5 text-forest">
+            {links.map((link) => (
+              <a
+                key={link.platform}
+                href={link.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline"
+              >
+                {link.label} ↗
+              </a>
+            ))}
+            <Link className="underline" href="/catalog">
+              Каталог растений
+            </Link>
           </div>
-        )}
-        {totalPages > 1 && (
-          <nav aria-label="Страницы ленты" className="mt-10 flex justify-center gap-5 text-forest">
-            {page > 1 && <Link href={pagePath(page - 1)}>← Назад</Link>}
-            <span>
-              {page} из {totalPages}
-            </span>
-            {page < totalPages && <Link href={pagePath(page + 1)}>Далее →</Link>}
-          </nav>
-        )}
+        </div>
       </section>
     </>
   )

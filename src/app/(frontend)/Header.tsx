@@ -29,6 +29,7 @@ function SiteHeader({ pathname, siteName }: { pathname: string; siteName: string
   const [isSearchOpen, setIsSearchOpen] = useState(false)
   const [search, setSearch] = useState({ id: 0, query: '' })
   const [fieldGone, setFieldGone] = useState(false)
+  const compact = pathname === '/videos'
   const desktopField = useRef<HTMLButtonElement>(null)
   const touchField = useRef<HTMLButtonElement>(null)
   const openerRef = useRef<HTMLElement | null>(null)
@@ -111,10 +112,10 @@ function SiteHeader({ pathname, siteName }: { pathname: string; siteName: string
             <button
               type="button"
               data-search-fallback
-              className={`header-search-scrolled search-icon-button ${fieldGone ? 'is-visible' : ''}`}
+              className={`header-search-scrolled search-icon-button ${compact || fieldGone ? 'is-visible' : ''}`}
               aria-label="Открыть поиск"
               aria-haspopup="dialog"
-              tabIndex={fieldGone ? 0 : -1}
+              tabIndex={compact || fieldGone ? 0 : -1}
               onClick={(event) => openSearch(event.currentTarget)}
             >
               <Search size={20} />
@@ -137,21 +138,23 @@ function SiteHeader({ pathname, siteName }: { pathname: string; siteName: string
         </div>
         {isMenuOpen && navigation(true)}
       </header>
-      <div className="header-search-row">
-        <div className="container">
-          <button
-            type="button"
-            ref={touchField}
-            className="header-search"
-            aria-label="Поиск растений"
-            aria-haspopup="dialog"
-            onClick={(event) => openSearch(event.currentTarget)}
-          >
-            <Search size={20} />
-            <span>Поиск растений</span>
-          </button>
+      {!compact && (
+        <div className="header-search-row">
+          <div className="container">
+            <button
+              type="button"
+              ref={touchField}
+              className="header-search"
+              aria-label="Поиск растений"
+              aria-haspopup="dialog"
+              onClick={(event) => openSearch(event.currentTarget)}
+            >
+              <Search size={20} />
+              <span>Поиск растений</span>
+            </button>
+          </div>
         </div>
-      </div>
+      )}
       <SearchPanel
         open={isSearchOpen}
         onOpenChange={setIsSearchOpen}

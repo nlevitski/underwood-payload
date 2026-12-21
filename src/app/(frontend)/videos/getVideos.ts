@@ -9,15 +9,18 @@ export type VideoCardData = {
   description?: string | null
   sources: VideoSource[]
   cover?: string
+  portrait: boolean
   plants: { name: string; slug: string }[]
 }
 
-type Options = { page: number } | { productId: number; products: DBProduct[] }
+export const pageSize = 12
+
+type Options = { feed: true } | { productId: number; products: DBProduct[] }
 
 export async function getVideos(options: Options) {
   const payload = await getPayloadClient()
-  const feed = 'page' in options
-  const { docs, totalPages } = await payload.find({
+  const feed = 'feed' in options
+  const { docs } = await payload.find({
     collection: 'videos',
     overrideAccess: false,
     where: {
@@ -26,7 +29,8 @@ export async function getVideos(options: Options) {
     },
     sort: ['-publishedAt', '-id'],
     depth: 0,
-    ...(feed ? { page: options.page, limit: 12 } : { pagination: false, limit: 0 }),
+    pagination: false,
+    limit: 0,
   })
 
   const ids = [
@@ -52,11 +56,12 @@ export async function getVideos(options: Options) {
             pagination: false,
             where: { id: { in: coverIds } },
             // Payload needs the filename to build the original URL for covers smaller than size S.
-            select: { sizes: true, filename: true, url: true },
+            select: { sizes: true, filename: true, url: true, width: true, height: true },
           })
           .then((result) => result.docs)
       : [],
   ])
+  const coverById = new Map(covers.map((image) => [image.id, image]))
   const byId = new Map(products.map((product) => [product.itemId, product]))
   const videos = docs.flatMap((doc): VideoCardData[] => {
     const sources = [videoSource(doc.instagram), videoSource(doc.tiktok)].filter(
@@ -68,7 +73,7 @@ export async function getVideos(options: Options) {
       const product = byId.get(resolveRelationId(item) ?? -1)
       return product ? [product] : []
     })
-    const cover = covers.find((image) => image.id === resolveRelationId(doc.cover))
+    const cover = coverById.get(resolveRelationId(doc.cover) ?? -1)
     const fallback = linked.flatMap((product) =>
       product.variants.flatMap((variant) => variant.pots.flatMap((pot) => pot.images)),
     )[0]
@@ -79,10 +84,15 @@ export async function getVideos(options: Options) {
         title: doc.title,
         description: doc.description,
         sources,
+        portrait: !!(
+          cover?.width &&
+          cover.height &&
+          Math.abs(cover.width / cover.height - 9 / 16) < 0.01
+        ),
         cover: url ? new URL(url, 'https://underwood.by').pathname : undefined,
         plants: linked.map(({ name, slug }) => ({ name, slug })),
       },
     ]
   })
-  return { videos, totalPages }
+  return { videos, totalPages: Math.ceil(videos.length / pageSize) }
 }

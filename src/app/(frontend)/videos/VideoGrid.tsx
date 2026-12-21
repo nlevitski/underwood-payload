@@ -6,8 +6,9 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useState } from 'react'
 import type { VideoCardData } from './getVideos'
+import { VideoEmbed, ZoomButton } from './VideoEmbed'
 
-function PlantLinks({ plants }: Pick<VideoCardData, 'plants'>) {
+export function PlantLinks({ plants }: Pick<VideoCardData, 'plants'>) {
   return (
     <div className="flex flex-wrap gap-x-3 gap-y-1">
       {plants.map((plant) => (
@@ -26,23 +27,23 @@ function PlantLinks({ plants }: Pick<VideoCardData, 'plants'>) {
 function Player({ video }: { video: VideoCardData }) {
   const [active, setActive] = useState(0)
   const source = video.sources[active]
+  const [zoomed, setZoomed] = useState(video.portrait)
   return (
-    <Dialog.Content className="fixed top-1/2 left-1/2 z-[101] max-h-[94dvh] w-[min(100%,420px)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto overscroll-contain rounded-2xl bg-background shadow-xl md:grid md:w-[min(92vw,810px)] md:grid-cols-[minmax(325px,394px)_1fr]">
+    <Dialog.Content className="fixed top-1/2 left-1/2 z-[101] max-h-[94dvh] w-[min(100%,456px)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto overscroll-contain rounded-2xl bg-background shadow-xl md:grid md:w-[min(94vw,880px)] md:grid-cols-[52%_1fr]">
       <Dialog.Close
         aria-label="Закрыть видео"
         className="absolute top-3 right-3 z-10 grid size-10 place-items-center rounded-full bg-white text-foreground shadow-sm hover:bg-accent"
       >
         <X aria-hidden className="size-5" />
       </Dialog.Close>
-      <iframe
-        key={source.embed}
-        src={source.embed}
-        title={`${video.title} — ${source.label}`}
-        className="block h-[min(65dvh,640px)] w-full border-0 bg-black md:h-[min(90dvh,700px)]"
-        allow="fullscreen; picture-in-picture; encrypted-media"
-        allowFullScreen
-        referrerPolicy="strict-origin-when-cross-origin"
-      />
+      {source.platform === 'instagram' && (
+        <div className="absolute top-4 left-5 z-10 text-sm md:left-[55%]">
+          <ZoomButton zoomed={zoomed} toggle={() => setZoomed(!zoomed)} />
+        </div>
+      )}
+      <div className="relative mt-14 h-[min(90dvh,calc(125vw+208px),780px)] overflow-hidden md:mt-0">
+        <VideoEmbed zoomed={zoomed} source={source} title={video.title} />
+      </div>
       <div className="min-w-0 space-y-5 p-5 md:pt-16 md:px-8 md:pb-8">
         <Dialog.Title className="text-xl font-bold text-balance wrap-anywhere md:text-2xl">
           {video.title}

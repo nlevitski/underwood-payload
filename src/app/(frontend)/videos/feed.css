@@ -1,0 +1,218 @@
+body:has(.reel-feed) {
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+body:has(.reel-feed) > footer {
+  display: none;
+}
+main:has(.reel-feed) {
+  position: relative;
+  min-height: 0;
+}
+.reel-feed {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+}
+.reel-feed:not([data-ready]) > [aria-hidden] {
+  display: none;
+}
+.feed-slide {
+  height: 100%;
+  margin: auto;
+  display: grid;
+  padding: 10px 16px max(12px, env(safe-area-inset-bottom));
+  grid-template-rows: minmax(0, 1fr) 92px;
+  align-items: center;
+  gap: 8px;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+.feed-player {
+  width: 100%;
+  max-width: 520px;
+  height: 100%;
+  justify-self: center;
+  position: relative;
+  overflow: hidden;
+}
+.feed-info,
+.feed-actions,
+.feed-counter,
+.feed-links,
+.feed-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.feed-info {
+  justify-content: space-between;
+}
+.feed-counter {
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 13px;
+  color: var(--muted-foreground);
+  margin-bottom: 5px;
+}
+.feed-link,
+.feed-switch,
+.feed-eyebrow {
+  color: var(--forest);
+  font-weight: 600;
+  gap: 3px;
+}
+.feed-link:hover,
+.feed-switch:hover {
+  text-decoration: underline;
+}
+.feed-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  line-height: 1.22;
+}
+.feed-actions button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.feed-actions button:hover {
+  filter: brightness(0.9);
+}
+.feed-eyebrow,
+.feed-caption,
+.feed-plants,
+.feed-actions span,
+.feed-open {
+  display: none;
+}
+@media (min-width: 768px), (orientation: landscape) and (max-height: 550px) {
+  .feed-slide {
+    max-width: 968px;
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    gap: clamp(24px, 5vw, 64px);
+    padding: clamp(8px, 2.8dvh, 26px) 28px;
+  }
+  .feed-info {
+    display: block;
+  }
+  .feed-text {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .feed-counter {
+    display: contents;
+  }
+  .feed-counter > span {
+    display: block;
+
+    font-size: 14px;
+    align-self: flex-end;
+  }
+  .feed-counter > .feed-eyebrow {
+    position: absolute;
+    align-self: flex-start;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    font-size: 13px;
+  }
+  .feed-title {
+    font-size: clamp(24px, 2.3vw, 32px);
+    -webkit-line-clamp: 4;
+  }
+  .feed-caption {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    margin: 16px 0 8px;
+  }
+  .feed-links,
+  .feed-switch {
+    gap: 20px;
+    order: 2;
+    font-size: 16px;
+    align-self: flex-start;
+  }
+  .feed-open,
+  .feed-plants {
+    display: block;
+  }
+  .feed-plants {
+    max-height: 3.25rem;
+    overflow: auto;
+  }
+  .feed-actions {
+    margin-top: 28px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+  }
+  .feed-actions button {
+    width: 48px;
+    height: 48px;
+  }
+  .feed-actions span {
+    display: block;
+    margin-left: 8px;
+    font-size: 14px;
+    color: var(--muted-foreground);
+  }
+  @media (max-height: 680px) {
+    .feed-text {
+      gap: 8px;
+    }
+    .feed-title {
+      font-size: 20px;
+      -webkit-line-clamp: 2;
+    }
+    .feed-caption,
+    .feed-plants,
+    .feed-counter > .feed-eyebrow,
+    .feed-actions span {
+      display: none;
+    }
+    .feed-counter {
+      display: flex;
+    }
+    .feed-links,
+    .feed-switch {
+      font-size: 13px;
+    }
+    .feed-actions {
+      margin-top: 10px;
+      padding-top: 10px;
+    }
+  }
+}
+
+@media (max-width: 366px) {
+  .feed-links {
+    gap: 6px;
+  }
+  .feed-links svg {
+    display: none;
+  }
+  .feed-counter {
+    font-size: 12px;
+    gap: 4px 8px;
+  }
+  .feed-actions {
+    gap: 4px;
+  }
+}
+@media (max-width: 767px) and (orientation: portrait) {
+  .feed-slide:has(.feed-switch) {
+    grid-template-rows: minmax(0, 1fr) 116px;
+  }
+}
