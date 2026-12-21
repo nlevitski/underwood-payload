@@ -47,6 +47,9 @@ describe('Instagram import', () => {
       'В питомнике Underwood · 01.01.2027',
     )
     expect(videoCopy('Туя '.repeat(400), 0).title.length).toBeLessThanOrEqual(80)
+    expect(videoCopy('Туи #смарагд #P9 туи', 0).title).toBe('Туи')
+    expect(videoCopy('#слизни#улитка#туи +•#сад', 0)).toEqual(videoCopy('', 0))
+    expect(videoCopy('Туя Р9 находимся в д. Обчак', 0).title).toBe('Туя Р9')
   })
 
   it('never sends credentials to a pagination URL or fetches arbitrary cover hosts', async () => {
