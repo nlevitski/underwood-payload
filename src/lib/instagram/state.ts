@@ -2,13 +2,14 @@ import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:
 import { readFile, rename, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { env } from '@/lib/env'
-import { SyncError } from './meta'
+import { SyncError, type Login } from './meta'
 
 // Keep credentials outside Payload, database exports and public media.
 export type Connection = {
   id: string
   token: string
-  refreshAt: number
+  login?: Login // Existing Instagram Login connections have no login field.
+  refreshAt?: number
   enabled: boolean
   connectedAt: number
   checkedAt?: number

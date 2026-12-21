@@ -8,7 +8,8 @@ const path = '/instagram/sync'
 const command = z.union([
   z.object({
     action: z.literal('connect'),
-    token: z.string().trim().min(20).max(4096).regex(/^\S+$/),
+    token: z.string().trim().min(20).regex(/^\S+$/),
+    login: z.enum(['unified', 'instagram']).default('unified'),
   }),
   z.object({ action: z.enum(['enable', 'pause', 'disconnect', 'archive', 'sync']) }),
 ])
@@ -27,6 +28,7 @@ export const instagramEndpoints: Endpoint[] = [
       return reply({
         username,
         connected: !!state,
+        login: state ? (state.login ?? 'instagram') : 'unified',
         enabled: !!state?.enabled,
         checkedAt: state?.checkedAt,
         count: state?.count,
@@ -59,6 +61,7 @@ export const instagramEndpoints: Endpoint[] = [
           req.payload,
           data.action,
           data.action === 'connect' ? data.token : undefined,
+          data.action === 'connect' ? data.login : undefined,
         )
         return reply({ ok: true, count })
       } catch (error) {

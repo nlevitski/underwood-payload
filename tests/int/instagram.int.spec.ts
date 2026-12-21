@@ -79,6 +79,60 @@ describe('Instagram import', () => {
     expect(await readState()).toBeNull()
   })
 
+  it('uses the nursery account ID and never refreshes Unified Login with Instagram Login', async () => {
+    const payload = mockPayload()
+    const id = '17841473496824696'
+    const fetcher = vi.fn(async (url: URL, init: RequestInit) => {
+      expect(url.origin).toBe('https://graph.facebook.com')
+      expect(url.search).not.toContain(token)
+      expect(new Headers(init.headers).get('authorization')).toBe('Bearer ' + token)
+      if (url.pathname === '/v27.0/' + id) return Response.json({ ...profile, id })
+      expect(url.pathname).toBe('/v27.0/' + id + '/media')
+      return Response.json({ data: [reel] })
+    })
+    vi.stubGlobal('fetch', fetcher)
+    vi.useFakeTimers().setSystemTime(new Date('2026-02-01'))
+    await run(payload, 'connect', token, 'unified')
+    expect(await readState()).toMatchObject({ login: 'unified', enabled: false, id })
+    expect((await readState())?.refreshAt).toBeUndefined()
+    vi.setSystemTime(new Date('2026-03-02'))
+    await run(payload, 'tick')
+    expect(fetcher).toHaveBeenCalledTimes(2)
+    expect(payload.create).not.toHaveBeenCalled()
+    await run(payload, 'enable')
+    expect(await run(payload, 'tick')).toBe(1)
+    expect(payload.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ published: true, instagramId: reel.id }),
+      }),
+    )
+    fetcher.mockResolvedValueOnce(
+      Response.json({ error: { code: 190, message: token } }, { status: 400 }),
+    )
+    await expect(run(payload, 'tick')).rejects.toThrow('маркер')
+    expect((await readState())?.enabled).toBe(false)
+    expect(JSON.stringify(await readState())).not.toContain(token)
+    await run(payload, 'tick')
+    expect(fetcher).toHaveBeenCalledTimes(5)
+  })
+
+  it('does not replace a working token if the new one cannot read media', async () => {
+    const fetcher = vi
+      .fn()
+      .mockResolvedValueOnce(Response.json(profile))
+      .mockResolvedValueOnce(Response.json({ data: [] }))
+      .mockResolvedValueOnce(Response.json({ ...profile, id: '17841473496824696' }))
+      .mockResolvedValueOnce(Response.json({ error: { code: 10 } }, { status: 403 }))
+    vi.stubGlobal('fetch', fetcher)
+    const payload = mockPayload()
+    await run(payload, 'connect', token)
+    const original = await readState()
+    await expect(run(payload, 'connect', 'other-token', 'unified')).rejects.toThrow(
+      'instagram_basic',
+    )
+    expect(await readState()).toEqual(original)
+  })
+
   it('keeps archive private and never overwrites existing posts on repeat checks', async () => {
     const payload = mockPayload()
     const fresh = {

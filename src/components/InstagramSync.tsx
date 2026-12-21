@@ -4,9 +4,11 @@ import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import type { Action } from '@/lib/instagram/sync'
+import type { Login } from '@/lib/instagram/meta'
 import './InstagramSync.scss'
 
 type Status = {
+  login: Login
   connected: boolean
   username: string
   enabled: boolean
@@ -28,6 +30,7 @@ export function InstagramSync() {
   const router = useRouter()
   const [state, setState] = useState<Status>()
   const [token, setToken] = useState('')
+  const [login, setLogin] = useState<Login>()
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   useEffect(() => {
@@ -48,7 +51,9 @@ export function InstagramSync() {
       const response = await fetch(path, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-Underwood-Admin': '1' },
-        body: JSON.stringify(action === 'connect' ? { action, token } : { action }),
+        body: JSON.stringify(
+          action === 'connect' ? { action, token, login: login ?? state?.login } : { action },
+        ),
       })
       const data = await response.json()
       if (!response.ok) {
@@ -56,7 +61,10 @@ export function InstagramSync() {
         return
       }
       setToken('')
+      setLogin(undefined)
       setState(await status())
+      if (action === 'connect')
+        setMessage('Доступ к роликам подтверждён. Автопубликация выключена.')
       if (action === 'archive' || action === 'sync') {
         setMessage(
           action === 'archive'
@@ -133,17 +141,26 @@ export function InstagramSync() {
               <a href="https://developers.facebook.com/apps/" target="_blank" rel="noreferrer">
                 Meta for Developers
               </a>{' '}
-              выберите Instagram API с входом через Instagram. Добавьте @{state.username}, разрешите
-              instagram_business_basic и создайте долгосрочный токен. Подключение само по себе
-              ничего не публикует.
+              выберите конфигурацию Unified Login и сгенерируйте маркер для @{state.username}. Сайт
+              проверит доступ к публикациям. Подключение ничего не публикует.
             </p>
             <div className="instagram-sync__row">
+              <select
+                aria-label="Способ входа"
+                value={login ?? state.login}
+                onChange={(event) =>
+                  setLogin(event.target.value === 'instagram' ? 'instagram' : 'unified')
+                }
+              >
+                <option value="unified">Unified Login</option>
+                <option value="instagram">Instagram Login</option>
+              </select>
               <input
                 type="password"
                 autoComplete="new-password"
                 value={token}
-                placeholder="Токен доступа Instagram"
-                aria-label="Токен доступа Instagram"
+                placeholder="Маркер доступа Instagram"
+                aria-label="Маркер доступа Instagram"
                 onChange={(e) => setToken(e.target.value)}
               />
               <button type="button" disabled={!token.trim()} onClick={() => send('connect')}>

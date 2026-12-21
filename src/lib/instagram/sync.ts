@@ -1,7 +1,7 @@
 import type { Payload } from 'payload'
 import { videoCopy } from './copy'
 import { downloadCover } from './cover'
-import { account, posts, refresh, SyncError, type Reel } from './meta'
+import { account, posts, refresh, AccessError, SyncError, type Login, type Reel } from './meta'
 import { decrypt, encrypt, readState, saveState, type Connection } from './state'
 
 const day = 86400000
@@ -74,7 +74,12 @@ async function scan(payload: Payload, state: Connection, token: string, archive:
   let cursor = archive ? state.archiveAfter : undefined
   let count = 0
   for (;;) {
-    const { videos, next, oldest } = await posts(token, cursor, archive ? 5 - count : 25)
+    const { videos, next, oldest } = await posts(
+      token,
+      cursor,
+      archive ? 5 - count : 25,
+      state.login,
+    )
     for (const reel of videos) {
       if (archive ? reel.time >= state.connectedAt : reel.time < since) continue
       if (state.seen[reel.id]) continue
@@ -101,7 +106,12 @@ async function scan(payload: Payload, state: Connection, token: string, archive:
 
 export type Action = 'connect' | 'disconnect' | 'enable' | 'pause' | 'archive' | 'sync' | 'tick'
 
-export async function run(payload: Payload, action: Action, input?: string) {
+export async function run(
+  payload: Payload,
+  action: Action,
+  input?: string,
+  login: Login = 'instagram',
+) {
   if (globalSync.instagramBusy) throw new SyncError('Синхронизация уже выполняется.')
   globalSync.instagramBusy = true
   try {
@@ -110,12 +120,17 @@ export async function run(payload: Payload, action: Action, input?: string) {
     if (action === 'connect') {
       if (!input) throw new SyncError('Введите токен доступа Instagram.')
       const connectedAt = Date.now()
-      const id = await account(input)
-      await posts(input)
+      const id = await account(input, login)
+      await posts(input, undefined, 1, login)
       return await saveState({
         ...(state?.id === id ? state : { id, connectedAt, seen: {} }),
+        login,
+        archiveAfter:
+          state?.id === id && (state.login ?? 'instagram') === login
+            ? state.archiveAfter
+            : undefined,
         token: encrypt(input),
-        refreshAt: Date.now() + 2 * day,
+        refreshAt: login === 'instagram' ? Date.now() + 2 * day : undefined,
         enabled: false,
         error: undefined,
       })
@@ -128,23 +143,29 @@ export async function run(payload: Payload, action: Action, input?: string) {
       state.enabled = action === 'enable'
       return await saveState(state)
     }
-    if (action === 'tick' && !state.enabled && Date.now() < state.refreshAt) return
+    const due =
+      state.login !== 'unified' && state.refreshAt !== undefined && Date.now() >= state.refreshAt
+    if (action === 'tick' && !state.enabled && !due) return
     if (action === 'archive' && state.archiveDone) return 0
     try {
       let token = decrypt(state.token)
-      if (Date.now() >= state.refreshAt) {
+      if (due) {
         token = await refresh(token)
         state.token = encrypt(token)
         state.refreshAt = Date.now() + 30 * day
         await saveState(state)
       }
       if (action === 'tick' && !state.enabled) return
-      if ((await account(token)) !== state.id)
+      if ((await account(token, state.login)) !== state.id)
         throw new SyncError('Аккаунт Instagram изменился. Подключите его заново.')
       const count = await scan(payload, state, token, action === 'archive')
       state.error = undefined
       return count
     } catch (error) {
+      if (error instanceof AccessError) {
+        state.enabled = false
+        state.refreshAt = undefined
+      }
       state.error =
         error instanceof SyncError
           ? error.message

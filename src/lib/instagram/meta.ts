@@ -2,10 +2,22 @@ import { z } from 'zod'
 import { videoSource } from '@/lib/video-source'
 
 export const username = 'underwood_by'
+// Instagram account ID from the nursery's Unified Login dashboard, not a Facebook user ID.
+const instagramId = '17841473496824696'
+export type Login = 'unified' | 'instagram'
 export class SyncError extends Error {}
+export class AccessError extends SyncError {}
 
-async function graph(path: string, token: string, params: Record<string, string>) {
-  const url = new URL(path, 'https://graph.instagram.com')
+async function graph(
+  path: string,
+  token: string,
+  params: Record<string, string>,
+  login: Login = 'instagram',
+) {
+  const url = new URL(
+    path,
+    login === 'unified' ? 'https://graph.facebook.com' : 'https://graph.instagram.com',
+  )
   url.search = new URLSearchParams(params).toString()
   const response = await fetch(url, {
     headers: token ? { Authorization: 'Bearer ' + token } : {},
@@ -14,20 +26,38 @@ async function graph(path: string, token: string, params: Record<string, string>
     signal: AbortSignal.timeout(15000),
   })
   if (!response.ok) {
-    throw new SyncError(
-      response.status === 429 || response.status >= 500
-        ? 'Instagram временно недоступен. Повторите проверку позже.'
-        : 'Instagram отклонил запрос. Проверьте срок действия токена и разрешение instagram_business_basic.',
+    // Never log or relay Meta's raw response, which may contain secrets.
+    const body = await response.json().catch(() => null)
+    const code = body?.error?.code
+    if (
+      response.status === 429 ||
+      response.status >= 500 ||
+      body?.error?.is_transient ||
+      [4, 17, 32, 613].includes(code)
     )
+      throw new SyncError('Instagram временно недоступен. Повторите проверку позже.')
+    if (code === 190 || response.status === 401)
+      throw new AccessError(
+        'Meta отклонила маркер. Проверьте способ входа или создайте новый маркер.',
+      )
+    const permission = login === 'unified' ? 'instagram_basic' : 'instagram_business_basic'
+    throw new SyncError('Проверьте доступ к @' + username + ' и разрешение ' + permission + '.')
   }
   return response.json() as Promise<unknown>
 }
 
-export async function account(token: string) {
+function profilePath(login: Login) {
+  return login === 'unified' ? '/v27.0/' + instagramId : '/v25.0/me'
+}
+
+export async function account(token: string, login: Login = 'instagram') {
   const profile = z
     .object({ id: z.string().min(1), username: z.string() })
-    .parse(await graph('/v25.0/me', token, { fields: 'id,username' }))
-  if (profile.username.toLowerCase() !== username)
+    .parse(await graph(profilePath(login), token, { fields: 'id,username' }, login))
+  if (
+    profile.username.toLowerCase() !== username ||
+    (login === 'unified' && profile.id !== instagramId)
+  )
     throw new SyncError('Нужен токен аккаунта @' + username)
   return profile.id
 }
@@ -60,13 +90,18 @@ const pageSchema = z.object({
     .optional(),
 })
 
-export async function posts(token: string, after?: string, limit = 25) {
+export async function posts(token: string, after?: string, limit = 25, login: Login = 'instagram') {
   const page = pageSchema.parse(
-    await graph('/v25.0/me/media', token, {
-      fields: 'id,media_type,media_product_type,permalink,caption,timestamp,thumbnail_url',
-      limit: String(limit),
-      ...(after ? { after } : {}),
-    }),
+    await graph(
+      profilePath(login) + '/media',
+      token,
+      {
+        fields: 'id,media_type,media_product_type,permalink,caption,timestamp,thumbnail_url',
+        limit: String(limit),
+        ...(after ? { after } : {}),
+      },
+      login,
+    ),
   )
   const next = page.paging?.next ? page.paging.cursors?.after : undefined
   if (page.paging?.next && (!next || next === after))
