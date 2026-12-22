@@ -1,0 +1,48 @@
+body:has(.product-gallery) {
+  overflow: hidden;
+}
+.product-gallery {
+  --pswp-bg: #09110d;
+}
+.product-gallery .pswp__top-bar {
+  top: max(16px, env(safe-area-inset-top));
+  padding: 0 16px;
+  gap: 8px;
+}
+.product-gallery .pswp__counter {
+  margin: 0 8px;
+  line-height: 44px;
+  font-size: 15px;
+}
+.product-gallery .pswp__button {
+  background: rgb(255 255 255 / 15%);
+  backdrop-filter: brightness(0.65);
+  border-radius: 50%;
+  margin: 0;
+  width: 44px;
+  height: 44px;
+  opacity: 1;
+}
+.product-gallery .pswp__button:hover {
+  background: rgb(255 255 255 / 25%);
+}
+.product-gallery .pswp__button:focus-visible {
+  outline: 2px solid white;
+}
+.product-gallery .pswp__button .pswp__icn {
+  top: 6px;
+  left: 6px;
+  width: 32px;
+  height: 32px;
+  margin: 0;
+}
+.product-gallery .pswp__button--arrow {
+  margin-top: -22px;
+  margin-inline: 20px;
+}
+.product-gallery .pswp__button--arrow--prev .pswp__icn {
+  left: 11px;
+}
+.product-gallery .pswp__button--arrow--next .pswp__icn {
+  left: 1px;
+}

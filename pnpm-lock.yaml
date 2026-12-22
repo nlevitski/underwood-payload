@@ -85,6 +85,9 @@ importers:
       payload:
         specifier: 3.85.2
         version: 3.85.2(graphql@17.0.2)(typescript@6.0.3)
+      photoswipe:
+        specifier: 5.4.4
+        version: 5.4.4
       plaiceholder:
         specifier: ^3.0.0
         version: 3.0.0(sharp@0.35.6(@types/node@26.6.12))
@@ -5243,6 +5246,10 @@ packages:
     hasBin: true
     peerDependencies:
       graphql: ^16.8.1
+
+  photoswipe@5.4.4:
+    resolution: {integrity: sha512-WNFHoKrkZNnvFFhbHL93WDkW3ifwVOXSW3w1UuZZelSmgXpIGiZSNlZJq37rR8YejqME2rHs9EhH9ZvlvFH2NA==}
+    engines: {node: '>= 0.12.0'}
 
   picocolors@1.1.1:
     resolution: {integrity: sha512-xceH2snhtb5M9liqDsmEw56le376mTZkEX/jEb/RxNFyegNul7eNslCXP9FDj/Lcu0X8KEyMceP2ntpaHrDEVA==}
@@ -11716,6 +11723,8 @@ snapshots:
       - supports-color
       - typescript
       - utf-8-validate
+
+  photoswipe@5.4.4: {}
 
   picocolors@1.1.1: {}
 

@@ -2,20 +2,16 @@
 
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
-import { useRef, useState } from 'react'
+import { Maximize } from 'lucide-react'
+import type PhotoSwipe from 'photoswipe'
+import type { SliderImage } from './productGallery'
+import { useEffect, useRef, useState } from 'react'
 import { A11y } from 'swiper/modules'
 import { Swiper, SwiperSlide } from 'swiper/react'
 import type { Swiper as SwiperInstance } from 'swiper'
 
 import 'swiper/css'
 import './product-image-slider.css'
-
-type SliderImage = {
-  id: number
-  url: string
-  alt?: string
-  blurDataUrl?: string
-}
 
 type ProductImageSliderProps = {
   images: SliderImage[]
@@ -47,7 +43,41 @@ function Slider({
   const swiperRef = useRef<SwiperInstance | null>(null)
   const [lockedIndex, setLockedIndex] = useState(0)
   const [visibleIndex, setVisibleIndex] = useState(0)
-  const slides = images.length > 0 ? images : [{ id: -1, url: fallbackImage, alt: productName }]
+  const slides =
+    images.length > 0 ? images : [{ id: -1, url: fallbackImage, alt: productName, blurDataUrl: '' }]
+
+  const gallery = useRef<PhotoSwipe | null>(null)
+  const pending = useRef(false)
+
+  useEffect(
+    () => () => {
+      pending.current = false
+      gallery.current?.destroy()
+    },
+    [],
+  )
+
+  async function openGallery() {
+    if (!images.length || pending.current || gallery.current) return
+    pending.current = true
+    try {
+      const { createGallery } = await import('./productGallery')
+      if (!pending.current || document.querySelector('.pswp')) return
+      const viewer = createGallery(images, visibleIndex, productName)
+      gallery.current = viewer
+      viewer.on('destroy', () => {
+        gallery.current = null
+      })
+      viewer.on('change', () => lock(viewer.currIndex))
+      viewer.init()
+      viewer.element?.setAttribute('aria-label', `Фотографии — ${productName}`)
+      viewer.element?.setAttribute('aria-modal', 'true')
+    } catch {
+      if (pending.current) window.location.assign(images[visibleIndex].url)
+    } finally {
+      pending.current = false
+    }
+  }
 
   const preview = (index: number) => {
     swiperRef.current?.slideTo(index)
@@ -69,9 +99,27 @@ function Slider({
         if (!event.currentTarget.contains(event.relatedTarget)) restoreLockedSlide()
       }}
       onClick={() => {
-        if (href && swiperRef.current?.allowClick !== false) router.push(href)
+        if (swiperRef.current?.allowClick === false) return
+        if (href) router.push(href)
+        else void openGallery()
       }}
     >
+      {images.length > 0 && (
+        <button
+          type="button"
+          aria-label={`Открыть галерею «${productName}»`}
+          aria-haspopup="dialog"
+          className="absolute right-2 top-2 z-20 grid size-11 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-forest"
+          onClick={(event) => {
+            event.stopPropagation()
+            void openGallery()
+          }}
+        >
+          <span className="grid size-9 place-items-center rounded-full bg-white/95 text-forest shadow-sm hover:bg-white">
+            <Maximize aria-hidden size={18} />
+          </span>
+        </button>
+      )}
       <Swiper
         modules={[A11y]}
         slidesPerView={1}
@@ -97,7 +145,7 @@ function Slider({
           containerMessage: `Фотографии товара ${productName}`,
           slideLabelMessage: '{{index}} из {{slidesLength}}',
         }}
-        className="h-full w-full min-h-0 min-w-0"
+        className={`h-full w-full min-h-0 min-w-0 ${!href && images.length ? 'cursor-zoom-in' : ''}`}
       >
         {slides.map((image, index) => (
           <SwiperSlide key={image.id} className="min-h-0 min-w-0">
