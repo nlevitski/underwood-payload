@@ -8,7 +8,7 @@ import { getDbProducts } from './dbProducts'
 import { getPageGlobal, getSiteSettings } from '@/globals/fetchers'
 import { buildMetadata } from '@/lib/seo/metadata'
 
-const loadProducts = cache(async () => getDbProducts(await getPayloadClient()))
+const loadProducts = cache(async () => getDbProducts(await getPayloadClient(), { cardsOnly: true }))
 
 type CatalogSearchParams = Record<string, string | string[] | undefined>
 

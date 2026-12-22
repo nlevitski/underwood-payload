@@ -2,7 +2,7 @@
 
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
-import { Maximize } from 'lucide-react'
+import { LoaderCircle, Maximize } from 'lucide-react'
 import type PhotoSwipe from 'photoswipe'
 import type { SliderImage } from './productGallery'
 import { useEffect, useRef, useState } from 'react'
@@ -48,6 +48,7 @@ function Slider({
 
   const gallery = useRef<PhotoSwipe | null>(null)
   const pending = useRef(false)
+  const [opening, setOpening] = useState(false)
 
   useEffect(
     () => () => {
@@ -60,6 +61,7 @@ function Slider({
   async function openGallery() {
     if (!images.length || pending.current || gallery.current) return
     pending.current = true
+    setOpening(true)
     try {
       const { createGallery } = await import('./productGallery')
       if (!pending.current || document.querySelector('.pswp')) return
@@ -75,6 +77,7 @@ function Slider({
     } catch {
       if (pending.current) window.location.assign(images[visibleIndex].url)
     } finally {
+      setOpening(false)
       pending.current = false
     }
   }
@@ -88,6 +91,22 @@ function Slider({
     setLockedIndex(index)
     preview(index)
   }
+
+  const renderImage = (image: (typeof slides)[number], index: number) => (
+    <Image
+      src={image.url}
+      alt={image.alt?.trim() || `${productName}, фото ${index + 1}`}
+      fill
+      priority={priority && index === 0}
+      loading={priority && index === 0 ? undefined : imageLoading}
+      placeholder={image.blurDataUrl ? 'blur' : 'empty'}
+      blurDataURL={image.blurDataUrl || undefined}
+      quality={compact ? 65 : 75}
+      sizes={sizes}
+      draggable={false}
+      className="object-cover"
+    />
+  )
 
   const restoreLockedSlide = () => preview(lockedIndex)
 
@@ -109,62 +128,62 @@ function Slider({
           type="button"
           aria-label={`Открыть галерею «${productName}»`}
           aria-haspopup="dialog"
-          className="absolute right-2 top-2 z-20 grid size-11 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-forest"
+          aria-busy={opening}
+          className="pointer-events-auto absolute right-2 top-2 z-20 grid size-11 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-forest"
           onClick={(event) => {
             event.stopPropagation()
             void openGallery()
           }}
         >
-          <span className="grid size-9 place-items-center rounded-full bg-white/95 text-forest shadow-sm hover:bg-white">
-            <Maximize aria-hidden size={18} />
+          <span className="grid size-9 place-items-center rounded-full bg-white/15 text-white backdrop-brightness-65 hover:bg-white/25">
+            {opening ? (
+              <LoaderCircle aria-hidden size={17} className="motion-safe:animate-spin" />
+            ) : (
+              <Maximize aria-hidden size={17} />
+            )}
           </span>
         </button>
       )}
-      <Swiper
-        modules={[A11y]}
-        slidesPerView={1}
-        resistanceRatio={0.65}
-        grabCursor={slides.length > 1}
-        allowTouchMove={slides.length > 1}
-        observer
-        observeParents
-        observeSlideChildren
-        resizeObserver
-        onSwiper={(swiper) => {
-          swiperRef.current = swiper
-          requestAnimationFrame(() => {
-            if (!swiper.destroyed) swiper.update()
-          })
-        }}
-        onSlideChange={(swiper) => setVisibleIndex(swiper.activeIndex)}
-        onTouchEnd={(swiper) => {
-          requestAnimationFrame(() => setLockedIndex(swiper.activeIndex))
-        }}
-        a11y={{
-          enabled: true,
-          containerMessage: `Фотографии товара ${productName}`,
-          slideLabelMessage: '{{index}} из {{slidesLength}}',
-        }}
-        className={`h-full w-full min-h-0 min-w-0 ${!href && images.length ? 'cursor-zoom-in' : ''}`}
-      >
-        {slides.map((image, index) => (
-          <SwiperSlide key={image.id} className="min-h-0 min-w-0">
-            <Image
-              src={image.url}
-              alt={image.alt?.trim() || `${productName}, фото ${index + 1}`}
-              fill
-              priority={priority && index === 0}
-              loading={priority && index === 0 ? undefined : imageLoading}
-              placeholder={image.blurDataUrl ? 'blur' : 'empty'}
-              blurDataURL={image.blurDataUrl || undefined}
-              quality={compact ? 65 : 75}
-              sizes={sizes}
-              draggable={false}
-              className="object-cover"
-            />
-          </SwiperSlide>
-        ))}
-      </Swiper>
+      {slides.length === 1 ? (
+        <div
+          className={
+            !href && images.length ? 'absolute inset-0 cursor-zoom-in' : 'absolute inset-0'
+          }
+        >
+          {renderImage(slides[0], 0)}
+        </div>
+      ) : (
+        <Swiper
+          modules={[A11y]}
+          slidesPerView={1}
+          resistanceRatio={0.65}
+          grabCursor={slides.length > 1}
+          allowTouchMove={slides.length > 1}
+          resizeObserver
+          onSwiper={(swiper) => {
+            swiperRef.current = swiper
+            requestAnimationFrame(() => {
+              if (!swiper.destroyed) swiper.update()
+            })
+          }}
+          onSlideChange={(swiper) => setVisibleIndex(swiper.activeIndex)}
+          onTouchEnd={(swiper) => {
+            requestAnimationFrame(() => setLockedIndex(swiper.activeIndex))
+          }}
+          a11y={{
+            enabled: true,
+            containerMessage: `Фотографии товара ${productName}`,
+            slideLabelMessage: '{{index}} из {{slidesLength}}',
+          }}
+          className={`h-full w-full min-h-0 min-w-0 ${!href && images.length ? 'cursor-zoom-in' : ''}`}
+        >
+          {slides.map((image, index) => (
+            <SwiperSlide key={image.id} className="min-h-0 min-w-0">
+              {renderImage(image, index)}
+            </SwiperSlide>
+          ))}
+        </Swiper>
+      )}
 
       {slides.length > 1 && (
         <div

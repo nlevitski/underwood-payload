@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import * as motion from 'motion/react-client'
 import { Phone } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type { DBProduct } from '../dbProducts'
@@ -126,12 +125,7 @@ export function ProductClient({
   return (
     <div className="grid lg:grid-cols-2 gap-12">
       {/* Image */}
-      <motion.div
-        initial={{ opacity: 0, x: -20 }}
-        animate={{ opacity: 1, x: 0 }}
-        transition={{ duration: 0.5 }}
-        className="w-full min-w-0"
-      >
+      <div className="w-full min-w-0">
         <div className="relative w-full min-w-0 aspect-square overflow-hidden rounded-2xl shadow-elevated">
           <ProductImageSlider
             images={currentPot.images}
@@ -141,15 +135,10 @@ export function ProductClient({
             priority
           />
         </div>
-      </motion.div>
+      </div>
 
       {/* Info */}
-      <motion.div
-        initial={{ opacity: 0, x: 20 }}
-        animate={{ opacity: 1, x: 0 }}
-        transition={{ duration: 0.5 }}
-        className="space-y-6"
-      >
+      <div className="space-y-6">
         <div>
           <span className="text-sm font-medium text-forest uppercase tracking-wide">
             {product.category}
@@ -250,7 +239,7 @@ export function ProductClient({
             <a href={`tel:${phone.replace(/[^+\d]/g, '')}`}>{phone}</a>
           </Button>
         </div>
-      </motion.div>
+      </div>
     </div>
   )
 }

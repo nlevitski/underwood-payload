@@ -75,6 +75,8 @@ type PayloadProductVariant = Pick<
 
 type GetDbProductsOptions = {
   itemIds?: number[]
+  slug?: string
+  cardsOnly?: boolean
   searchPreview?: boolean
 }
 
@@ -472,7 +474,7 @@ export async function getDbProducts(
 ): Promise<DBProduct[]> {
   const { docs } = await payload.find({
     collection: 'product-variants',
-    ...(options.searchPreview
+    ...(options.searchPreview || options.cardsOnly
       ? {
           // Same trusted public-catalog read as the full page. Keep the CMS REST
           // collections private; the search endpoint returns only its public DTO.
@@ -495,7 +497,17 @@ export async function getDbProducts(
             'product-sizes': { label: true },
             'product-ages': { label: true, months: true },
             'product-pots': { code: true },
-            media: { url: true, sizes: true },
+            media: options.cardsOnly
+              ? {
+                  url: true,
+                  sizes: true,
+                  filename: true,
+                  width: true,
+                  height: true,
+                  alt: true,
+                  blurDataUrl: true,
+                }
+              : { url: true, sizes: true },
           },
         }
       : {}),
@@ -503,15 +515,10 @@ export async function getDbProducts(
     pagination: false,
     limit: 0,
     sort: 'id',
-    ...(options.itemIds?.length
-      ? {
-          where: {
-            item: {
-              in: options.itemIds,
-            },
-          },
-        }
-      : {}),
+    where: {
+      ...(options.slug !== undefined ? { 'item.slug': { equals: options.slug } } : {}),
+      ...(options.itemIds?.length ? { item: { in: options.itemIds } } : {}),
+    },
   })
 
   return groupVariantsByProduct(docs)

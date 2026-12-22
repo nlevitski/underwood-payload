@@ -28,3 +28,21 @@ test('gallery preserves the selected slide and leaves the product link usable', 
   await gallery.getByTitle('Закрыть галерею').click()
   await expect(gallery).toHaveCount(0)
 })
+
+test.describe('Product server rendering', () => {
+  test.use({ javaScriptEnabled: false })
+
+  test('catalog photos still link to visible product details without scripts', async ({ page }) => {
+    await page.goto('http://localhost:3005/catalog', { waitUntil: 'domcontentloaded' })
+    const card = page.getByRole('link', { name: /^Открыть страницу товара / }).first()
+    const photo = card.locator('..').locator('img').first()
+    const rect = await photo.boundingBox()
+    if (!rect) throw new Error('No catalog photo')
+    await page.mouse.click(rect.x + rect.width / 2, rect.y + rect.height / 2)
+    await page.waitForURL(/\/catalog\//)
+    const details = page.locator('main h1').locator('../..')
+    await expect(details).toHaveCSS('opacity', '1')
+    await expect(details).toContainText('BYN')
+    await expect(page.locator('main img').first()).toBeVisible()
+  })
+})

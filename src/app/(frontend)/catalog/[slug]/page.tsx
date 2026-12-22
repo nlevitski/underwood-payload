@@ -36,12 +36,11 @@ export const revalidate = 300
 
 const getProduct = cache(async (slug: string) => {
   const payload = await getPayloadClient()
-  const products = await getDbProducts(payload)
-
-  return {
-    product: products.find((entry) => entry.slug === slug),
-    products,
-  }
+  const [[product], products] = await Promise.all([
+    getDbProducts(payload, { slug }),
+    getDbProducts(payload, { cardsOnly: true }),
+  ])
+  return { product, products }
 })
 
 export async function generateStaticParams() {

@@ -553,6 +553,7 @@ export function CatalogClient({ products, heading, description }: CatalogClientP
               <Link
                 key={cat.key}
                 href={sectionPath(cat.key)}
+                prefetch={false}
                 aria-current={current?.key === cat.key ? 'page' : undefined}
                 className="hover:underline aria-current:font-semibold"
               >
