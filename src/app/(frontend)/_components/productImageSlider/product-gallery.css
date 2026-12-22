@@ -1,6 +1,3 @@
-body:has(.product-gallery) {
-  overflow: hidden;
-}
 .product-gallery {
   --pswp-bg: #09110d;
 }

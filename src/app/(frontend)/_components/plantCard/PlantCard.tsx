@@ -99,7 +99,7 @@ export function PlantCard(props: PlantCardProps) {
         aria-label={`Открыть страницу товара ${props.name}`}
         className="absolute inset-0 z-10 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-forest focus-visible:ring-offset-2"
       />
-      <div className={`relative z-20 w-full min-w-0 aspect-square overflow-hidden ${currentPot.images.length <= 1 ? "pointer-events-none" : ""}`}>
+      <div className={`product-card-photo relative z-20 w-full min-w-0 aspect-square overflow-hidden ${!currentPot.images.length ? "pointer-events-none" : ""}`}>
         <ProductImageSlider
           images={currentPot.images}
           fallbackImage={props.image}
@@ -107,7 +107,6 @@ export function PlantCard(props: PlantCardProps) {
           imageLoading={props.imageLoading}
           sizes="(min-width: 1280px) 33vw, (min-width: 640px) 50vw, 100vw"
           compact
-          href={selectedHref}
         />
       </div>
       <div className="flex flex-1 flex-col p-3 space-y-2.5">
@@ -223,7 +222,7 @@ export function PlantCard(props: PlantCardProps) {
             {currentPot.inStock ? 'В наличии' : 'Под заказ'}
           </span>
         </div>
-        <div className="flex items-center gap-1 text-sm text-forest font-medium pt-1 opacity-0 group-hover:opacity-100 transition-opacity">
+        <div className="flex items-center gap-1 text-sm text-forest font-medium pt-1">
           <span>Подробнее</span>
           <ArrowRight className="h-4 w-4" />
         </div>
