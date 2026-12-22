@@ -55,10 +55,9 @@ test.describe('Product server rendering', () => {
     await page.goto(catalogUrl, { waitUntil: 'domcontentloaded' })
     const card = page.getByRole('link', { name: /^Открыть страницу товара / }).first()
     const photo = card.locator('..').locator('img').first()
-    await expect(photo).toBeVisible()
-    // The top square of the card is the photo, even when the gallery cannot load.
-    const center = await photo.evaluate((img) => img.clientWidth / 2)
-    await card.click({ position: { x: center, y: center } })
+    await expect(photo).toHaveCSS('pointer-events', 'none')
+    // Click inside the photo without caching coordinates during stylesheet loading.
+    await card.click({ position: { x: 64, y: 64 } })
     await page.waitForURL(/\/catalog\//, { waitUntil: 'domcontentloaded' })
     const details = page.locator('main h1').locator('../..')
     await expect(details).toHaveCSS('opacity', '1')
