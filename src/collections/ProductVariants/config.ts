@@ -1,3 +1,4 @@
+import { exportPrices } from './exportPrices'
 import type { CollectionConfig } from 'payload'
 import { setDefaultPotHook } from '@/hooks/set-default-pot.hook'
 import { resolveRelationId } from '@/hooks/resolve-relation-id'
@@ -19,7 +20,9 @@ const variantTypeOptions = [
 
 export const ProductVariants: CollectionConfig = {
   slug: 'product-variants',
+  endpoints: [exportPrices],
   admin: {
+    components: { beforeList: ['/collections/ProductVariants/ExportPricesButton'] },
     useAsTitle: 'sku',
     defaultColumns: [
       'sku',
