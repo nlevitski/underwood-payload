@@ -15,7 +15,7 @@ function priceRow({ sku, category, item, size, age, pot, price, isAvailable }: P
 }
 
 export const exportPrices: Endpoint = {
-  path: '/export/prices.xlsx',
+  path: '/export/prices',
   method: 'get',
   handler: async (req) => {
     if (req.user?.collection !== 'users') {
