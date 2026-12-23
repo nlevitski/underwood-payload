@@ -86,8 +86,16 @@ export function productSelectionParams(
   return params
 }
 
-export function productSelectionHref(product: DBProduct, selection: ProductSelection) {
-  const query = productSelectionParams(product, selection).toString()
+export function productCardHref(product: DBProduct, selection: ProductSelection) {
   const path = `/catalog/${encodeURIComponent(product.slug)}`
+  const initial = firstSelection(product)
+  if (initial?.variantId === selection.variantId && initial.potId === selection.potId) return path
+
+  return productSelectionHref(product, selection)
+}
+
+export function productSelectionHref(product: DBProduct, selection: ProductSelection) {
+  const path = `/catalog/${encodeURIComponent(product.slug)}`
+  const query = productSelectionParams(product, selection).toString()
   return query ? `${path}?${query}` : path
 }

@@ -11,7 +11,7 @@ import { PlantCard } from '../../_components/plantCard/PlantCard'
 import { getPayloadClient } from '@/lib/payload/client'
 import { getDbProducts } from '../dbProducts'
 import { getSiteSettings } from '@/globals/fetchers'
-import { absoluteURL, buildMetadata, resolveMediaURL } from '@/lib/seo/metadata'
+import { absoluteURL, buildMetadata } from '@/lib/seo/metadata'
 import { JsonLd } from '@/components/JsonLd'
 import { resolveProductSelection } from '../productSelection'
 
@@ -64,7 +64,7 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
   const productImage = product.variants
     .flatMap((variant) => variant.pots)
     .flatMap((pot) => pot.images)
-    .find((image) => image.url)?.url
+    .find((image) => image.url && !image.url.includes('-placeholder-'))?.url
 
   return buildMetadata({
     meta: product.meta,
@@ -72,7 +72,7 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
     path: `/catalog/${product.slug}`,
     fallbackTitle: product.name,
     fallbackDescription: product.description,
-    fallbackImage: productImage ?? product.image,
+    fallbackImage: productImage,
   })
 }
 
@@ -88,10 +88,10 @@ export default async function ProductPage({ params, searchParams }: ProductPageP
   const selectedQuery = selectionParams(query)
   const pots = product.variants.flatMap((variant) => variant.pots)
   const prices = pots.map((pot) => pot.price)
-  const firstImage = pots.flatMap((pot) => pot.images).find((image) => image.url)?.url
+  const firstImage = pots.flatMap((pot) => pot.images).find((image) => image.url && !image.url.includes('-placeholder-'))?.url
   const productImage = firstImage
     ? absoluteURL(firstImage)
-    : resolveMediaURL(settings.defaultSocialImage)
+    : undefined
   const productURL = absoluteURL(`/catalog/${product.slug}`)
   const productJsonLd = {
     '@context': 'https://schema.org',

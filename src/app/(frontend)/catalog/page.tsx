@@ -53,7 +53,9 @@ export async function generateMetadata({
     settings,
     path: seo.path,
     fallbackTitle: (copy ? `${copy.heading} — цены и наличие под Минском` : page.heading) + suffix,
-    fallbackDescription: copy?.description ?? page.description,
+    fallbackDescription: seo.page > 1
+      ? `Страница ${seo.page}. ${copy?.description || page.description || page.heading}`
+      : copy?.description ?? page.description,
     noIndex: seo.noIndex,
   })
 }

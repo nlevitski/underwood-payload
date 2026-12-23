@@ -48,7 +48,7 @@ export async function generateMetadata({ searchParams }: Props) {
     noIndex: !!selected || videos.length === 0,
     fallbackTitle: selected?.title ?? (page === 1 ? heading : `${heading} — страница ${page}`),
     fallbackImage: selected?.cover,
-    fallbackDescription: selected?.description || description,
+    fallbackDescription: selected?.description || (page > 1 ? `Страница ${page}. ${description}` : description),
   })
 }
 

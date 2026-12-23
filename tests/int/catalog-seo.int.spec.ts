@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { catalogSections, catalogSEO } from '@/app/(frontend)/catalog/catalogSections'
+import { catalogPaths, catalogSections, catalogSEO } from '@/app/(frontend)/catalog/catalogSections'
 
 const sections = catalogSections(
   Array.from({ length: 13 }, () => ({
@@ -10,6 +10,17 @@ const sections = catalogSections(
 )
 
 describe('catalog indexing', () => {
+  it('includes only canonical indexable pages in the sitemap', () => {
+    const paths = catalogPaths(sections, 13)
+    expect(paths).toHaveLength(6)
+    expect(new Set(paths).size).toBe(6)
+    for (const path of paths) {
+      const params = Object.fromEntries(new URL(path, 'https://underwood.by').searchParams)
+      expect(catalogSEO(params, sections, 13)).toMatchObject({ path, noIndex: false })
+    }
+    expect(catalogPaths([], 12)).toEqual(['/catalog'])
+  })
+
   it('uses populated groups and plant categories only', () => {
     expect(sections.map((s) => s.key)).toEqual(['berries', 'blueberry'])
     expect(catalogSEO({}, sections, 13)).toMatchObject({ path: '/catalog', noIndex: false })

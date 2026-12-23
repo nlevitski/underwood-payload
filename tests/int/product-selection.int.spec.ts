@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { DBProduct } from '@/app/(frontend)/catalog/dbProducts'
 import {
+  productCardHref,
   productSelectionHref,
   productSelectionParams,
   resolveProductSelection,
@@ -43,6 +44,15 @@ const potOnlyProduct = {
 } as DBProduct
 
 describe('product selection URL', () => {
+  it('links to the canonical product when no variant needs to be specified', () => {
+    const selection = { variantId: 1, potId: 11 }
+    expect(productCardHref(sizeProduct, selection)).toBe('/catalog/thuja-smaragd')
+    expect(resolveProductSelection(sizeProduct, new URLSearchParams())).toEqual(selection)
+    expect(productCardHref(sizeProduct, { variantId: 2, potId: 21 })).toContain(
+      '?size=50-60&pot=C2',
+    )
+  })
+
   it('selects the exact size and pot from a direct link', () => {
     const params = new URLSearchParams('size=50-60&pot=C5')
     expect(resolveProductSelection(sizeProduct, params)).toEqual({ variantId: 2, potId: 22 })

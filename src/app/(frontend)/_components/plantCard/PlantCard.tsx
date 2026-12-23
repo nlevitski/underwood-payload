@@ -4,7 +4,7 @@ import { ArrowRight } from 'lucide-react'
 import { useState } from 'react'
 import Link from 'next/link'
 import type { DBProduct } from '../../catalog/dbProducts'
-import { productSelectionHref } from '../../catalog/productSelection'
+import { productCardHref } from '../../catalog/productSelection'
 import { ProductImageSlider } from '../productImageSlider/ProductImageSlider'
 
 const valueMap = {
@@ -43,7 +43,7 @@ export function PlantCard(props: PlantCardProps) {
   // Hover states
   const [hoveredPotId, setHoveredPotId] = useState<number | null>(null)
   const [hoveredVariantId, setHoveredVariantId] = useState<number | null>(null)
-  const selectedHref = productSelectionHref(props, { variantId, potId })
+  const selectedHref = productCardHref(props, { variantId, potId })
 
   // Use hovered values if hovering, otherwise use selected values
   const displayPotId = hoveredPotId ?? potId

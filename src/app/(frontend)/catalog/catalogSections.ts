@@ -44,11 +44,19 @@ export function sectionPath(key?: string, page = 1) {
   return params.size ? `/catalog?${params}` : '/catalog'
 }
 
+export function catalogPaths(sections: Section[], total: number) {
+  const paths = (count: number, key?: string) =>
+    Array.from({ length: Math.ceil(count / defaultPageSize) }, (_, i) => sectionPath(key, i + 1))
+  return [...paths(total), ...sections.flatMap(({ count, key }) => paths(count, key))]
+}
+
 export function sectionCopy(section: Section) {
   const heading = section.parent ? section.label : `${section.label} растения`
   return {
     heading,
-    description: `${heading} в питомнике Underwood под Минском. Сравните сорта, размеры и цены саженцев, проверьте наличие перед поездкой.`,
+    description: section.count === 1
+      ? `${heading} в питомнике Underwood под Минском. Цена и наличие саженцев, описание растения и рекомендации по уходу.`
+      : `${heading} в питомнике Underwood под Минском. Сравните сорта, размеры и цены саженцев, проверьте наличие перед поездкой.`,
   }
 }
 

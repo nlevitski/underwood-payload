@@ -14,7 +14,7 @@ export async function About() {
   const nurseryImage = await getMediaImageByFilename(payload, nurseryImageFilename)
 
   return (
-    <section className="py-20">
+    <section className="overflow-x-clip py-20">
       <div className="container">
         <div className="grid lg:grid-cols-2 gap-12 items-center">
           <motion.div
