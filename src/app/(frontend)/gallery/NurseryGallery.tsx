@@ -71,7 +71,7 @@ export function NurseryGallery({ images, heading, description }: Props) {
         </p>
       ) : (
         <>
-          <div className="nursery-stage relative overflow-hidden rounded-2xl bg-cream-dark">
+          <div className="nursery-stage relative overflow-hidden rounded-2xl bg-cream-dark has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-forest">
             <Swiper
               className="h-full w-full"
               onSwiper={(swiper) => {
@@ -90,7 +90,7 @@ export function NurseryGallery({ images, heading, description }: Props) {
                     ref={(el) => {
                       photoButtons.current[i] = el
                     }}
-                    className="absolute inset-0 cursor-zoom-in focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white"
+                    className="absolute inset-0 cursor-zoom-in focus-visible:outline-none"
                     onClick={(event) => {
                       if (event.metaKey || event.ctrlKey || event.shiftKey) return
                       event.preventDefault()
