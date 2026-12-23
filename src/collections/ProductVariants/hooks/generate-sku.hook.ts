@@ -3,6 +3,12 @@ import { resolveRelationId } from '@/hooks/resolve-relation-id'
 
 type VariantType = 'none' | 'size' | 'age'
 
+// These public URLs predate the full catalog SKU prefixes.
+const legacySkuPrefixes = new Map([
+  ['holger', 'conifers-juniper-holger'],
+  ['Rubyfall-everbearing', 'berries-raspberry-rubyfall-everbearing'],
+])
+
 function resolveVariantType(data: Record<string, unknown> | undefined, originalDoc: Record<string, unknown> | undefined, operation: 'create' | 'update'): VariantType {
   const value = data?.variantType ?? (operation === 'update' ? originalDoc?.variantType : undefined)
 
@@ -43,6 +49,8 @@ export const generateSkuHook: CollectionBeforeValidateHook = async ({ data, oper
     throw new APIError('Cannot generate SKU: missing item slug or pot code', 400)
   }
 
+  const skuPrefix = legacySkuPrefixes.get(item.slug) ?? item.slug
+
   if (variantType === 'age') {
     if (!ageId) {
       throw new APIError('Cannot generate SKU: missing age', 400)
@@ -61,7 +69,7 @@ export const generateSkuHook: CollectionBeforeValidateHook = async ({ data, oper
 
     return {
       ...data,
-      sku: `${item.slug}-${age.months}m-${pot.code}`,
+      sku: `${skuPrefix}-${age.months}m-${pot.code}`,
     }
   }
 
@@ -83,12 +91,12 @@ export const generateSkuHook: CollectionBeforeValidateHook = async ({ data, oper
 
     return {
       ...data,
-      sku: `${item.slug}-${size.label}-${pot.code}`,
+      sku: `${skuPrefix}-${size.label}-${pot.code}`,
     }
   }
 
   return {
     ...data,
-    sku: `${item.slug}-${pot.code}`,
+    sku: `${skuPrefix}-${pot.code}`,
   }
 }
