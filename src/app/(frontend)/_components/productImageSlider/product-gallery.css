@@ -43,3 +43,23 @@
 .product-gallery .pswp__button--arrow--next .pswp__icn {
   left: 1px;
 }
+
+.nursery-viewer .pswp__button--arrow:disabled {
+  display: block;
+  opacity: 0.4;
+}
+
+@media (max-width: 767px) {
+  .nursery-viewer .pswp__button--arrow {
+    visibility: visible;
+    top: auto;
+    bottom: max(36px, env(safe-area-inset-bottom));
+    margin: 0;
+  }
+  .nursery-viewer .pswp__button--arrow--prev {
+    left: calc(50% - 60px);
+  }
+  .nursery-viewer .pswp__button--arrow--next {
+    right: calc(50% - 60px);
+  }
+}

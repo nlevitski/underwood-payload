@@ -34,7 +34,7 @@ export default defineConfig({
     },
     {
       name: 'webkit',
-      testMatch: '**/product-gallery.e2e.spec.ts',
+      testMatch: '**/*-gallery.e2e.spec.ts',
       use: { ...devices['Desktop Safari'] },
     },
   ],

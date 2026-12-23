@@ -2,9 +2,9 @@
 
 import Image from 'next/image'
 import { LoaderCircle } from 'lucide-react'
-import type PhotoSwipe from 'photoswipe'
+import { usePhotoGallery } from './usePhotoGallery'
 import type { SliderImage } from './productGallery'
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { A11y } from 'swiper/modules'
 import { Swiper, SwiperSlide } from 'swiper/react'
 import type { Swiper as SwiperInstance } from 'swiper'
@@ -36,49 +36,11 @@ function Slider({
   sizes,
   compact = false,
 }: ProductImageSliderProps) {
-  const photoButtons = useRef<(HTMLButtonElement | null)[]>([])
   const swiperRef = useRef<SwiperInstance | null>(null)
   const [lockedIndex, setLockedIndex] = useState(0)
   const [visibleIndex, setVisibleIndex] = useState(0)
   const slides =
     images.length > 0 ? images : [{ id: -1, url: fallbackImage, alt: productName, blurDataUrl: '' }]
-
-  const gallery = useRef<PhotoSwipe | null>(null)
-  const pending = useRef(false)
-  const [opening, setOpening] = useState(false)
-
-  useEffect(
-    () => () => {
-      pending.current = false
-      gallery.current?.destroy()
-    },
-    [],
-  )
-
-  async function openGallery(index: number) {
-    if (!images.length || pending.current || gallery.current) return
-    pending.current = true
-    setOpening(true)
-    try {
-      const { createGallery } = await import('./productGallery')
-      if (!pending.current || document.querySelector('.pswp')) return
-      const viewer = createGallery(images, index, productName)
-      gallery.current = viewer
-      viewer.on('destroy', () => {
-        gallery.current = null
-        photoButtons.current[viewer.currIndex]?.focus({ preventScroll: true })
-      })
-      viewer.on('change', () => lock(viewer.currIndex))
-      viewer.init()
-      viewer.element?.setAttribute('aria-label', `Фотографии — ${productName}`)
-      viewer.element?.setAttribute('aria-modal', 'true')
-    } catch {
-      if (pending.current) window.location.assign(images[index].url)
-    } finally {
-      setOpening(false)
-      pending.current = false
-    }
-  }
 
   const preview = (index: number) => {
     swiperRef.current?.slideTo(index)
@@ -89,6 +51,12 @@ function Slider({
     setLockedIndex(index)
     preview(index)
   }
+
+  const { photoButtons, opening, openGallery, gallery, pending } = usePhotoGallery(
+    images,
+    productName,
+    lock,
+  )
 
   const renderImage = (image: (typeof slides)[number], index: number) => {
     const photo = (

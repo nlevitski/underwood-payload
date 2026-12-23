@@ -5,7 +5,11 @@ import type { DBProduct } from '../../catalog/dbProducts'
 
 export type SliderImage = DBProduct['variants'][number]['pots'][number]['images'][number]
 
-function slide(image: SliderImage, productName: string) {
+export type GalleryPhoto = Pick<SliderImage, 'width' | 'height' | 'alt' | 'url'> & {
+  sizes?: Record<string, { url: string; width: number; height: number }>
+}
+
+function slide(image: GalleryPhoto, productName: string) {
   const { width, height, url, sizes } = image
   // Payload may crop thumbnails to squares. Keep the original framing while zooming.
   const candidates = Object.values(sizes ?? {}).filter(
@@ -25,12 +29,18 @@ function slide(image: SliderImage, productName: string) {
   }
 }
 
-export function createGallery(images: SliderImage[], index: number, productName: string) {
+export function createGallery(
+  images: GalleryPhoto[],
+  index: number,
+  productName: string,
+  nursery = false,
+) {
   return new PhotoSwipe({
     dataSource: images.map((image) => slide(image, productName)),
     index,
-    mainClass: 'product-gallery',
-    bgOpacity: 0.94,
+    mainClass: nursery ? 'product-gallery nursery-viewer' : 'product-gallery',
+    loop: !nursery,
+    bgOpacity: nursery ? 1 : 0.94,
     preload: [1, 1],
     showHideAnimationType: 'none',
     returnFocus: false,

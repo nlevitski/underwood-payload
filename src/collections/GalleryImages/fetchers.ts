@@ -5,6 +5,7 @@ import type { Media } from '@/payload-types'
 export type GalleryImageViewModel = {
   id: number
   src: string
+  sizes: Record<string, { url: string; width: number; height: number }>
   alt: string
   blurDataUrl?: string
   width: number
@@ -33,6 +34,13 @@ export async function getGalleryImages(payload: Payload): Promise<GalleryImageVi
       {
         id,
         src: image.url,
+        sizes: Object.fromEntries(
+          Object.entries(image.sizes ?? {}).flatMap(([name, size]) =>
+            size?.url && size.width && size.height
+              ? [[name, { url: size.url, width: size.width, height: size.height }]]
+              : [],
+          ),
+        ),
         alt: image.alt,
         blurDataUrl: image.blurDataUrl ?? undefined,
         width: image.width,
