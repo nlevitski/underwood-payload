@@ -318,6 +318,10 @@ export interface ProductItem {
   slug: string;
   attributes?: (number | null) | ProductItemAttribute;
   cares?: (number | null) | ProductItemCare;
+  /**
+   * На сайте появятся только опубликованные статьи в выбранном порядке. Оставьте поле пустым, чтобы скрыть раздел.
+   */
+  relatedArticles?: (number | Article)[] | null;
   meta?: {
     title?: string | null;
     description?: string | null;
@@ -384,6 +388,59 @@ export interface ProductItemCare {
   soil?: string | null;
   temperature?: string | null;
   size?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "articles".
+ */
+export interface Article {
+  id: number;
+  title: string;
+  slug: string;
+  content: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  };
+  contentSummary: string;
+  readTimeInMins?: number | null;
+  coverImage: number | Media;
+  author: number | ArticleAuthor;
+  category: string;
+  status: 'Draft' | 'Published';
+  publishedAt?: string | null;
+  meta?: {
+    title?: string | null;
+    description?: string | null;
+    /**
+     * Maximum upload file size: 12MB. Recommended file size for images is <500KB.
+     */
+    image?: (number | null) | Media;
+  };
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "article-authors".
+ */
+export interface ArticleAuthor {
+  id: number;
+  name: string;
+  avatar: number | Media;
+  role: 'Staff writer' | 'Guest writer' | 'Editor';
   updatedAt: string;
   createdAt: string;
 }
@@ -519,59 +576,6 @@ export interface HomepagePopularPlant {
    */
   defaultVariant: number | ProductVariant;
   sortOrder: number;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "articles".
- */
-export interface Article {
-  id: number;
-  title: string;
-  slug: string;
-  content: {
-    root: {
-      type: string;
-      children: {
-        type: any;
-        version: number;
-        [k: string]: unknown;
-      }[];
-      direction: ('ltr' | 'rtl') | null;
-      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
-      indent: number;
-      version: number;
-    };
-    [k: string]: unknown;
-  };
-  contentSummary: string;
-  readTimeInMins?: number | null;
-  coverImage: number | Media;
-  author: number | ArticleAuthor;
-  category: string;
-  status: 'Draft' | 'Published';
-  publishedAt?: string | null;
-  meta?: {
-    title?: string | null;
-    description?: string | null;
-    /**
-     * Maximum upload file size: 12MB. Recommended file size for images is <500KB.
-     */
-    image?: (number | null) | Media;
-  };
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "article-authors".
- */
-export interface ArticleAuthor {
-  id: number;
-  name: string;
-  avatar: number | Media;
-  role: 'Staff writer' | 'Guest writer' | 'Editor';
   updatedAt: string;
   createdAt: string;
 }
@@ -1089,6 +1093,7 @@ export interface ProductItemsSelect<T extends boolean = true> {
   slug?: T;
   attributes?: T;
   cares?: T;
+  relatedArticles?: T;
   meta?:
     | T
     | {

@@ -11,7 +11,9 @@ import {
   Video,
 } from 'lucide-react'
 
+import Image from 'next/image'
 import Link from 'next/link'
+import type { BlogPost } from '../../blog/data'
 import { VideoGrid } from '../../videos/VideoGrid'
 import type { VideoCardData } from '../../videos/getVideos'
 import type { DBProduct } from '../dbProducts'
@@ -65,6 +67,7 @@ const botanicalMeta = [
 type CareGuideSectionProps = {
   product: Pick<DBProduct, 'name' | 'attributes' | 'cares'>
   videos: VideoCardData[]
+  articles: BlogPost[]
 }
 
 function splitParagraphs(value: string) {
@@ -74,7 +77,7 @@ function splitParagraphs(value: string) {
     .filter(Boolean)
 }
 
-export function CareGuideSection({ product, videos }: CareGuideSectionProps) {
+export function CareGuideSection({ product, videos, articles }: CareGuideSectionProps) {
   const attributes = product.attributes
   const botanicalItems = botanicalMeta.flatMap((item) => {
     const value = attributes?.[item.key]?.trim()
@@ -84,26 +87,27 @@ export function CareGuideSection({ product, videos }: CareGuideSectionProps) {
   const notes = attributes?.notes?.trim()
   const hasBotanicalContent = botanicalItems.length > 0 || Boolean(notes)
   const hasCareContent = product.cares.length > 0
-  const hasLeftColumn = hasBotanicalContent || videos.length > 0
+  const hasLeftColumn = hasBotanicalContent || videos.length > 0 || articles.length > 0
 
   if (!hasLeftColumn && !hasCareContent) return null
 
   return (
     <section className="py-14 md:py-16 bg-cream-dark border-y border-border/80">
       <div className="container">
-        <div className="max-w-3xl mb-9">
-          <span className="text-xs font-semibold text-forest uppercase tracking-widest">
-            О растении
-          </span>
-          <h2 className="text-2xl md:text-3xl font-bold text-foreground mt-2 text-balance">
-            Характеристики и уход
-          </h2>
-          <p className="text-muted-foreground mt-3 leading-relaxed text-pretty">
-            Ключевые ботанические особенности и практические рекомендации по выращиванию в условиях
-            Беларуси.
-          </p>
-        </div>
-
+        {(hasBotanicalContent || hasCareContent) && (
+          <div className="max-w-3xl mb-9">
+            <span className="text-xs font-semibold text-forest uppercase tracking-widest">
+              О растении
+            </span>
+            <h2 className="text-2xl md:text-3xl font-bold text-foreground mt-2 text-balance">
+              Характеристики и уход
+            </h2>
+            <p className="text-muted-foreground mt-3 leading-relaxed text-pretty">
+              Ключевые ботанические особенности и практические рекомендации по выращиванию в
+              условиях Беларуси.
+            </p>
+          </div>
+        )}
         <div className="grid gap-6 lg:grid-cols-3 lg:items-start">
           {hasLeftColumn && (
             <div
@@ -163,10 +167,60 @@ export function CareGuideSection({ product, videos }: CareGuideSectionProps) {
                   <div className="px-5 sm:px-6 py-4 border-b border-border/70 flex items-center gap-2.5">
                     <Video className="h-4 w-4 text-forest" />
                     <h3 className="font-semibold text-foreground">Видеообзоры</h3>
-                    <Link href="/videos" className="ml-auto text-sm font-semibold text-forest hover:underline">Все видео →</Link>
+                    <Link
+                      href="/videos"
+                      className="ml-auto text-sm font-semibold text-forest hover:underline"
+                    >
+                      Все видео →
+                    </Link>
                   </div>
-                  <VideoGrid compact videos={videos}/>
+                  <VideoGrid compact videos={videos} />
                 </div>
+              )}
+              {articles.length > 0 && (
+                <section className="order-4 overflow-hidden rounded-2xl border border-border/70 bg-background shadow-soft">
+                  <div className="flex items-center justify-between gap-2 border-b border-border/70 px-4 py-4 sm:px-6">
+                    <h3 className="font-semibold text-foreground">Статьи по теме</h3>
+                    <Link
+                      href="/blog"
+                      className="shrink-0 text-sm font-semibold text-forest hover:underline"
+                    >
+                      Все статьи →
+                    </Link>
+                  </div>
+                  <ul className="divide-y divide-border/70">
+                    {articles.map((article) => (
+                      <li key={article.id}>
+                        <Link
+                          href={`/blog/${article.id}`}
+                          className="group flex items-center gap-3 p-4 transition-colors hover:bg-accent/40 focus-visible:outline-offset-[-3px] sm:gap-5 sm:px-6 sm:py-5"
+                        >
+                          <Image
+                            src={article.image}
+                            alt=""
+                            width={150}
+                            height={100}
+                            sizes="200px"
+                            className="size-20 shrink-0 rounded-xl object-cover sm:h-[100px] sm:w-[150px]"
+                          />
+                          <span className="min-w-0 flex-1">
+                            <span className="block text-[15px] leading-5 font-semibold text-balance wrap-anywhere group-hover:text-forest sm:text-lg sm:leading-6">
+                              {article.title}
+                            </span>
+                            {article.excerpt && (
+                              <span className="mt-1.5 hidden text-[15px] leading-5 text-muted-foreground sm:line-clamp-2">
+                                {article.excerpt}
+                              </span>
+                            )}
+                          </span>
+                          <span aria-hidden="true" className="text-xl text-forest">
+                            →
+                          </span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
               )}
             </div>
           )}

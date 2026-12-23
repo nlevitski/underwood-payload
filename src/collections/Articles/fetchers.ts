@@ -2,7 +2,8 @@ import { getPayloadClient } from '@/lib/payload/client'
 import type { Article } from '@/payload-types'
 import { statusOptions } from './constants'
 
-export async function getArticles() {
+export async function getArticles(ids?: number[]) {
+  if (ids?.length === 0) return []
   try {
     const payload = await getPayloadClient()
     const { docs: articles } = await payload.find({
@@ -10,6 +11,7 @@ export async function getArticles() {
       collection: 'articles',
       pagination: false,
       where: {
+        ...(ids && { id: { in: ids } }),
         status: {
           equals: statusOptions.published,
         },
@@ -31,7 +33,9 @@ export async function getArticles() {
       },
       sort: 'id',
     })
-    return (articles ?? []) as Article[]
+    if (!ids) return articles
+    const byId = new Map(articles.map((article) => [article.id, article]))
+    return ids.flatMap((id) => byId.get(id) ?? [])
   } catch (error) {
     console.error('Error fetching articles:', error)
     return []

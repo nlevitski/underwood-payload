@@ -8,18 +8,29 @@ import type {
 
 import { resolveRelationId } from './resolve-relation-id'
 
-export function invalidatePaths(paths: string[]) {
+export function invalidatePaths(paths: string[], pagePatterns: string[] = []) {
   if (process.env.NEXT_PHASE === 'phase-production-build') return
 
   try {
     paths.forEach((path) => revalidatePath(path))
+    pagePatterns.forEach((path) => revalidatePath(path, 'page'))
   } catch (error) {
     console.error('Unable to revalidate frontend routes:', error)
   }
 }
 
+function invalidateArticlePaths(slug: string) {
+  // On deletion the relation rows may already have been removed by SQLite.
+  invalidatePaths(['/blog', `/blog/${slug}`, '/sitemap.xml'], ['/catalog/[slug]'])
+}
+
+export const revalidateDeletedArticle: CollectionAfterDeleteHook = ({ doc }) => {
+  invalidateArticlePaths(doc.slug)
+  return doc
+}
+
 export const revalidateArticle: CollectionAfterChangeHook = ({ doc }) => {
-  invalidatePaths(['/blog', `/blog/${doc.slug}`, '/sitemap.xml'])
+  invalidateArticlePaths(doc.slug)
   return doc
 }
 

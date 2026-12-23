@@ -51,6 +51,7 @@ type DBProductVariant = DBProductVariantBase | DBProductVariantWithValue
 
 export type DBProduct = Omit<Product, 'id' | 'image' | 'variants'> & {
   itemId: number
+  relatedArticleIds?: number[]
   plantCategory: Pick<PayloadProductCategory, 'slug' | 'nameRu'>
   slug: string
   updatedAt: string
@@ -525,7 +526,13 @@ export async function getDbProducts(
     .flatMap((groupedProduct) => {
       const product = normalizeProduct(groupedProduct)
 
-      return product ? [product] : []
+      if (!product) return []
+      if (options.slug && groupedProduct.item.relatedArticles?.length) {
+        product.relatedArticleIds = groupedProduct.item.relatedArticles.map((article) =>
+          typeof article === 'number' ? article : article.id,
+        )
+      }
+      return [product]
     })
     .sort((left, right) => {
       const leftCategoryIndex = categoryOrder.indexOf(left.categoryKey)

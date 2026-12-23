@@ -119,7 +119,7 @@ function removeLeadingTitleFromSummary(summary: string, title: string) {
   return normalizedSummary.slice(normalizedTitle.length).trim() || normalizedSummary
 }
 
-function normalizeArticleCard(article: Article): BlogPost {
+function normalizeArticleCard(article: Omit<Article, 'content'>): BlogPost {
   return {
     id: article.slug,
     title: article.title,
@@ -143,8 +143,8 @@ function normalizeArticlePage(article: Article): BlogPost {
   }
 }
 
-export async function getBlogPosts() {
-  const articles = await getArticles()
+export async function getBlogPosts(ids?: number[]) {
+  const articles = await getArticles(ids)
 
   return articles.map(normalizeArticleCard)
 }

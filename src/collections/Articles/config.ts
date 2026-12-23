@@ -3,7 +3,7 @@ import { generateSlugHook } from './hooks/generate-slug.hook'
 import { generateContentSummaryHook } from './hooks/generate-content-summary.hook'
 import { convertLexicalToPlaintext } from '@payloadcms/richtext-lexical/plaintext'
 import { statusOptions } from './constants'
-import { revalidateArticle } from '@/hooks/revalidate-frontend.hook'
+import { revalidateArticle, revalidateDeletedArticle } from '@/hooks/revalidate-frontend.hook'
 
 // fields
 // - tags (optional, relationship to tags)
@@ -13,8 +13,10 @@ import { revalidateArticle } from '@/hooks/revalidate-frontend.hook'
 
 export const Articles: CollectionConfig = {
   slug: 'articles',
+  admin: { useAsTitle: 'title' },
   hooks: {
     afterChange: [revalidateArticle],
+    afterDelete: [revalidateDeletedArticle],
   },
   fields: [
     {

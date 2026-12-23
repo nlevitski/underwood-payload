@@ -14,6 +14,7 @@ import { ensureVideoSchema } from './collections/Videos/ensure-schema'
 import { Media } from './collections/Media/config'
 import { ProductGroups } from './collections/ProductGroups/config'
 import { ProductCategories } from './collections/ProductCategories/config'
+import { ensureProductRelations } from './collections/ProductItems/ensure-schema'
 import { ProductItems } from './collections/ProductItems/config'
 import { ProductVariants } from './collections/ProductVariants/config'
 import { ProductItemAttributes } from './collections/ProductItemAttributes/config'
@@ -69,6 +70,7 @@ const globalPaths: Record<string, string> = {
 export default buildConfig({
   onInit: async (payload) => {
     await ensureVideoSchema(payload)
+    await ensureProductRelations(payload)
     await backfillHomepagePopularPlantHierarchy(payload)
   },
   serverURL: payloadServerURL,

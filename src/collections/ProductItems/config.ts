@@ -43,6 +43,18 @@ export const ProductItems: CollectionConfig = {
       type: 'relationship',
       relationTo: 'product-item-cares',
     },
+    {
+      name: 'relatedArticles',
+      label: 'Связанные статьи',
+      type: 'relationship',
+      relationTo: 'articles',
+      hasMany: true,
+      maxDepth: 1,
+      admin: {
+        description:
+          'На сайте появятся только опубликованные статьи в выбранном порядке. Оставьте поле пустым, чтобы скрыть раздел.',
+      },
+    },
   ],
   hooks: {
     afterChange: [syncVariantSkusOnItemSlugChangeHook, revalidateProduct],

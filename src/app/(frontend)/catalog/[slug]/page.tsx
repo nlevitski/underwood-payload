@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 import { cache } from 'react'
 import { Button } from '@/components/ui/button'
 import { ArrowLeft } from 'lucide-react'
+import { getBlogPosts } from '../../blog/data'
 import { getVideos } from '../../videos/getVideos'
 import { ProductClient } from './ProductClient'
 import { CareGuideSection } from './CareGuideSection'
@@ -40,7 +41,9 @@ const getProduct = cache(async (slug: string) => {
     getDbProducts(payload, { slug }),
     getDbProducts(payload, { cardsOnly: true }),
   ])
-  return { product, products }
+  if (!product) return { product: null, products, relatedArticleIds: [] }
+  const { relatedArticleIds = [], ...details } = product
+  return { product: details, products, relatedArticleIds }
 })
 
 export async function generateStaticParams() {
@@ -78,13 +81,16 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
 
 export default async function ProductPage({ params, searchParams }: ProductPageProps) {
   const [{ slug }, query] = await Promise.all([params, searchParams])
-  const [{ product, products }, settings] = await Promise.all([getProduct(slug), getSiteSettings()])
+  const [{ product, products, relatedArticleIds }, settings] = await Promise.all([getProduct(slug), getSiteSettings()])
 
   if (!product) {
     notFound()
   }
 
-  const { videos } = await getVideos({productId:product.itemId,products})
+  const [{ videos }, articles] = await Promise.all([
+    getVideos({ productId: product.itemId, products }),
+    getBlogPosts(relatedArticleIds),
+  ])
   const selectedQuery = selectionParams(query)
   const pots = product.variants.flatMap((variant) => variant.pots)
   const prices = pots.map((pot) => pot.price)
@@ -175,7 +181,7 @@ export default async function ProductPage({ params, searchParams }: ProductPageP
         </div>
       </section>
 
-      <CareGuideSection product={product} videos={videos} />
+      <CareGuideSection product={product} videos={videos} articles={articles} />
 
       {similarProducts.length > 0 && (
         <section className="py-12 bg-background">
