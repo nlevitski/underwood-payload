@@ -69,6 +69,9 @@ export const exportPrices: Endpoint = {
     const header = sheet.getRow(1)
     header.height = 24
     header.alignment = { vertical: 'middle' }
+    for (const key of ['pot', 'size', 'age', 'price', 'available']) {
+      sheet.getColumn(key).alignment = { horizontal: 'center', vertical: 'middle' }
+    }
     header.font = { bold: true, color: { argb: 'FFFFFFFF' } }
     header.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF205344' } }
 
